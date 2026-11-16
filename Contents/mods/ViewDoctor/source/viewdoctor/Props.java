@@ -201,18 +201,28 @@ public final class Props {
         return true;
     }
 
+    private static final float[] along = new float[3], round = new float[3];
+
     private static void put(int i, Matrix4f bone, float lx, float ly, float lift, float turn, float tilt) {
         Pose.surface(lx, ly, lift, at);
         float angle = Pose.flat ? 0f : (ly - 0.5f) * Reach.ARC;
         float cn = (float) Math.cos(angle), sn = (float) Math.sin(angle);
         float ct = (float) Math.cos(turn), st = (float) Math.sin(turn);
         float cl = (float) Math.cos(tilt), sl = (float) Math.sin(tilt);
+        float[] n = Pose.normal, fx = Pose.frameX;
+        float nx = n[0] * fx[0] + n[1] * fx[1] + n[2] * fx[2];
+        for (int k = 0; k < 3; k++) along[k] = fx[k] - n[k] * nx;
+        if (!Reach.normalize(along)) for (int k = 0; k < 3; k++) along[k] = fx[k];
+        round[0] = n[1] * along[2] - n[2] * along[1];
+        round[1] = n[2] * along[0] - n[0] * along[2];
+        round[2] = n[0] * along[1] - n[1] * along[0];
+        float sign = 0f;
+        for (int k = 0; k < 3; k++) sign += round[k] * (Pose.frameY[k] * cn - Pose.frameZ[k] * sn);
+        if (sign < 0f) for (int k = 0; k < 3; k++) round[k] = -round[k];
         for (int k = 0; k < 3; k++) {
-            float normal = Pose.frameZ[k] * cn + Pose.frameY[k] * sn;
-            float around = Pose.frameY[k] * cn - Pose.frameZ[k] * sn;
-            float flatX = Pose.frameX[k] * ct + around * st;
-            e1[k] = flatX * cl + normal * sl;
-            e2[k] = normal * cl - flatX * sl;
+            float flatX = along[k] * ct + round[k] * st;
+            e1[k] = flatX * cl + n[k] * sl;
+            e2[k] = n[k] * cl - flatX * sl;
         }
         e3[0] = e1[1] * e2[2] - e1[2] * e2[1];
         e3[1] = e1[2] * e2[0] - e1[0] * e2[2];

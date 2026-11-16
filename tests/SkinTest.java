@@ -6,6 +6,7 @@ import java.util.Arrays;
 
 import org.lwjgl.util.vector.Matrix4f;
 
+import viewdoctor.Body;
 import viewdoctor.Limb;
 import viewdoctor.SkinMesh;
 
@@ -254,6 +255,25 @@ public class SkinTest {
         check(ms < 0.5, "skin + slice takes " + ms + " ms per frame");
     }
 
+    static void fallbackOnBinary() {
+        java.io.PrintStream was = System.out;
+        java.io.ByteArrayOutputStream got = new java.io.ByteArrayOutputStream();
+        System.setOut(new java.io.PrintStream(got, true));
+        SkinMesh m;
+        try {
+            m = Body.read(new StringReader("xof 0303bin 0032"), "x");
+            Body.read(new StringReader("xof 0303bin 0032"), "y");
+        } finally {
+            System.setOut(was);
+        }
+        check(m == null, "binary body gives no mesh");
+        check(Body.off, "binary body turns the mesh path off");
+        String text = got.toString().trim();
+        check(!text.isEmpty() && !text.contains("\n"), "one log line, got: " + text);
+        check(text.startsWith("[ViewDoctor] body mesh off, using the cylinder: "), "log line text: " + text);
+        Body.off = false;
+    }
+
     static void rejectsBinary() {
         try {
             SkinMesh.parse(new StringReader("xof 0303bin 0032"));
@@ -281,6 +301,7 @@ public class SkinTest {
             rebuildForOtherPart(m, what);
         }
         fast(female);
+        fallbackOnBinary();
         System.out.println("SkinTest ok");
     }
 }

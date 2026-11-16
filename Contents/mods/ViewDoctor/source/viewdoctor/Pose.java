@@ -67,12 +67,17 @@ public final class Pose {
     static volatile String limbBone = "";
     static volatile Matrix4f limbMatrix;
     static final float[] handDir = new float[3];
+    static final float[] normal = new float[3];
+    private static volatile Limb skin;
+    private static volatile boolean skinReady;
+    private static boolean held;
+    private static final float[] heldZ = new float[3];
 
     static volatile float toolX = 0.5f, toolY = 0.5f, cursorX = 0.5f, cursorY = 0.5f;
     static volatile boolean toolWanted, toolFree = true, cursorHit;
 
     static volatile float shownX, shownY;
-    private static final float[] lastOrigin = new float[3], showAt = new float[3];
+    private static final float[] lastOrigin = new float[3], showAt = new float[3], showN = new float[3];
     private static volatile float lastTurn;
     private static float[] camera;
     private static final float[] ra = new float[3], rb = new float[3], ry = new float[3], rz = new float[3];
@@ -124,6 +129,9 @@ public final class Pose {
             if (s[0].equals(part)) {
                 freeSide = freeHand(part, leftUsable, rightUsable);
                 spec = s;
+                skinReady = false;
+                held = false;
+                skin = s[1].isEmpty() ? null : Body.limb(IsoPlayer.players[0], part);
                 seen = false;
                 pickable = false;
                 framed = false;
@@ -150,6 +158,8 @@ public final class Pose {
 
     static void quit() {
         lifting = false;
+        held = false;
+        skinReady = false;
         seen = false;
         pickable = false;
         framed = false;
@@ -224,6 +234,7 @@ public final class Pose {
         if ("arm".equals(s[1])) raise(ap, s, eye, fwd, right, arm, w);
         else if (lifting) lift(ap, s, fwd, right, arm, w);
         limb(s, eye, Pose.unit);
+        skinned(ap);
         hold(ap, dt, w, fwd, right, eye);
         Props.place();
 
@@ -283,14 +294,69 @@ public final class Pose {
         length = Reach.dist(pa, pb);
         limbBone = "Bip01_" + s[3];
         limbMatrix = m;
+        if (held) {
+            float[] toward = { m.m00 * heldZ[0] + m.m01 * heldZ[1] + m.m02 * heldZ[2], m.m10 * heldZ[0] + m.m11 * heldZ[1] + m.m12 * heldZ[2], m.m20 * heldZ[0] + m.m21 * heldZ[1] + m.m22 * heldZ[2] };
+            framed = Reach.frame(a, b, toward, frameX, frameY, frameZ);
+            return;
+        }
         float[] from = camera != null ? camera : eye;
         float[] toward = { from[0] - (pa[0] + pb[0]) / 2f, from[1] - (pa[1] + pb[1]) / 2f, from[2] - (pa[2] + pb[2]) / 2f };
         framed = Reach.frame(a, b, toward, frameX, frameY, frameZ);
+        if (framed && active && weight >= 1f && !flat) {
+            heldZ[0] = m.m00 * frameZ[0] + m.m10 * frameZ[1] + m.m20 * frameZ[2];
+            heldZ[1] = m.m01 * frameZ[0] + m.m11 * frameZ[1] + m.m21 * frameZ[2];
+            heldZ[2] = m.m02 * frameZ[0] + m.m12 * frameZ[1] + m.m22 * frameZ[2];
+            held = true;
+        }
+    }
+
+    private static void skinned(AnimationPlayer ap) {
+        Limb l = skin;
+        skinReady = false;
+        if (l == null || !framed || flat) return;
+        synchronized (l) {
+            if (!l.skin(name -> {
+                int i = ap.getSkinningBoneIndex(name, -1);
+                if (i < 0) return null;
+                Matrix4f m = models[i];
+                return m != null ? m : ap.getModelTransformAt(i);
+            })) return;
+            l.slice(a, b, frameZ, frameY);
+        }
+        skinReady = true;
     }
 
     static void surface(float lx, float ly, float lift, float[] out) {
-        if (flat) Reach.onPatch(a, b, frameY, radius * 2f, lx, ly, radius * K[19] + lift, frameZ, out);
-        else Reach.onLimb(a, b, frameZ, frameY, radius, lx, ly, lift, out);
+        surface(lx, ly, lift, out, normal);
+    }
+
+    private static void surface(float lx, float ly, float lift, float[] out, float[] normal) {
+        Limb l = skinReady ? skin : null;
+        if (l != null) {
+            synchronized (l) {
+                if (l.surface(lx, ly, lift, out, normal)) return;
+            }
+        }
+        if (flat) {
+            Reach.onPatch(a, b, frameY, radius * 2f, lx, ly, radius * K[19] + lift, frameZ, out);
+            for (int i = 0; i < 3; i++) normal[i] = frameZ[i];
+        } else {
+            Reach.onLimb(a, b, frameZ, frameY, radius, lx, ly, lift, out);
+            float angle = (ly - 0.5f) * Reach.ARC;
+            float c = (float) Math.cos(angle), sn = (float) Math.sin(angle);
+            for (int i = 0; i < 3; i++) normal[i] = frameZ[i] * c + frameY[i] * sn;
+        }
+    }
+
+    static float arc(float lx, float ly0, float ly1) {
+        Limb l = skinReady ? skin : null;
+        if (l != null) {
+            synchronized (l) {
+                float d = l.arc(lx, ly0, ly1);
+                if (d >= 0f) return d;
+            }
+        }
+        return Math.abs(ly1 - ly0) * (flat ? 2f * radius : Reach.ARC * radius);
     }
 
     private static void hold(AnimationPlayer ap, float dt, float w, float[] fwd, float[] right, float[] eye) {
@@ -376,7 +442,19 @@ public final class Pose {
             camera = Reach.toModel(lastOrigin, lastTurn, eye);
             picked[0] = cursorX;
             picked[1] = cursorY;
-            boolean hit = flat ? Reach.pickPatch(from, dir, ra, rb, rz, ry, rr * 2f, picked) : Reach.pick(from, dir, ra, rb, rz, ry, rr, picked);
+            Limb l = skinReady ? skin : null;
+            boolean hit;
+            if (l != null) {
+                float[] mf = Reach.toModel(lastOrigin, lastTurn, from);
+                float[] mt = Reach.toModel(lastOrigin, lastTurn, new float[] { from[0] + dir[0], from[1] + dir[1], from[2] + dir[2] });
+                float[] md = Reach.sub(mt, mf);
+                Reach.normalize(md);
+                synchronized (l) {
+                    hit = l.pick(mf, md, picked);
+                }
+            } else {
+                hit = flat ? Reach.pickPatch(from, dir, ra, rb, rz, ry, rr * 2f, picked) : Reach.pick(from, dir, ra, rb, rz, ry, rr, picked);
+            }
             cursorX = picked[0];
             cursorY = picked[1];
             cursorHit = hit;
@@ -391,7 +469,7 @@ public final class Pose {
     static boolean show(float lx, float ly) {
         if (!pickable || linked != 1) return false;
         try {
-            surface(lx, ly, 0f, showAt);
+            surface(lx, ly, 0f, showAt, showN);
             float[] p = point(Reach.toRender(lastOrigin, lastTurn, showAt));
             if (p == null) return false;
             shownX = p[0];
@@ -500,13 +578,30 @@ public final class Pose {
         screenLength = (float) Math.hypot(pb[0] - pa[0], pb[1] - pa[1]);
         float[] o = Reach.side(a, b, view, r);
         float fallback = Reach.len(o) * screenLength / Math.max(1e-4f, Reach.dist(a, b));
-        screenWA = width(a, pa, o, fallback);
-        screenWB = width(b, pb, o, fallback);
+        screenWA = width(a, pa, sized(o, a, 0.05f), fallback);
+        screenWB = width(b, pb, sized(o, b, 0.95f), fallback);
         screenAX = pa[0];
         screenAY = pa[1];
         screenBX = pb[0];
         screenBY = pb[1];
         seen = true;
+    }
+
+    private static float[] sized(float[] o, float[] at, float lx) {
+        Limb l = skinReady ? skin : null;
+        float r = Reach.len(o);
+        if (l == null || r < 1e-6f) return o;
+        float[] m0 = Reach.toModel(lastOrigin, lastTurn, at);
+        float[] m1 = Reach.toModel(lastOrigin, lastTurn, new float[] { at[0] + o[0], at[1] + o[1], at[2] + o[2] });
+        float[] side = Reach.sub(m1, m0);
+        if (!Reach.normalize(side)) return o;
+        float h;
+        synchronized (l) {
+            h = l.half(lx, side);
+        }
+        if (h <= 0f) return o;
+        float k = h / r;
+        return new float[] { o[0] * k, o[1] * k, o[2] * k };
     }
 
     private static float width(float[] end, float[] onScreen, float[] o, float fallback) throws ReflectiveOperationException {

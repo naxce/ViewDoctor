@@ -42,6 +42,12 @@ public final class PoseLua {
         return Pose.span();
     }
 
+    public static double arc(double lx, double ly0, double ly1) {
+        float u = Pose.unit;
+        float d = Pose.arc((float) lx, (float) ly0, (float) ly1);
+        return u < 1e-4f ? d : d / u;
+    }
+
     public static void tool(double lx, double ly) {
         Pose.toolX = (float) lx;
         Pose.toolY = (float) ly;
