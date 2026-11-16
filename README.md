@@ -41,7 +41,7 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 - Clean work heals faster, stops bleeding and rarely infects. Sloppy work heals slower, can keep bleeding, often infects, and can leave glass or a bullet behind.
 - Botch it and the treatment fails: more pain, and the wound can start bleeding again.
 - Right-click or Esc stops at any time with no penalty.
-- Controllers work: either stick moves the cursor, A is the mouse button, B stops.
+- Controllers work: the right stick moves the cursor, A is the mouse button, B stops.
 - Treating another player works too. You get the minigame, they get the result.
 
 ## Compatibility

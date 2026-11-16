@@ -251,23 +251,29 @@ assert(flinched == nil, "no flinch with effects off")
 still:close()
 ViewDoctorPose.flinch = nil
 
-local pad = { axisX = 0, axisY = 0, a = false, b = false }
+local pad = { axisX = 0, axisY = 0 }
 local focus = "unset"
+local blocked
 Joypad = { AButton = 0, BButton = 1 }
+isJoypadPressed = nil
 getJoypadAimingAxisX = function(id) assert(id == 7, "pad id") return pad.axisX end
 getJoypadAimingAxisY = function(id) return pad.axisY end
-getJoypadMovementAxisX = function() return 0 end
-getJoypadMovementAxisY = function() return 0 end
-isJoypadPressed = function(id, b) return b == Joypad.AButton and pad.a or b == Joypad.BButton and pad.b end
+getJoypadMovementAxisX = function() error("the left stick walks the character, the panel must not read it") end
+getJoypadMovementAxisY = getJoypadMovementAxisX
 setJoypadFocus = function(n, ui) focus = ui end
+getSpecificPlayer = function() return { setBlockMovement = function(_, v) blocked = v end } end
 local G = ViewDoctor.Games
 local pressed, released = 0, 0
 local realPress, realRelease = G.press, G.release
 G.press = function(...) pressed = pressed + 1 return realPress(...) end
 G.release = function(...) released = released + 1 return realRelease(...) end
 local cancelled
-local padPanel = ViewDoctor.Panel.open({ game = "wrap", opts = { diff = 0.5, limit = 600 }, follow = false, part = "ForeArm_L", title = "t", help = "h", joypad = 7, onDone = function(c) cancelled = c end })
-assert(focus == padPanel, "the panel takes the controller")
+local function padOpen()
+    return ViewDoctor.Panel.open({ game = "wrap", opts = { diff = 0.5, limit = 600 }, follow = false, part = "ForeArm_L", title = "t", help = "h", joypad = 7, onDone = function(c) cancelled = c end })
+end
+local padPanel = padOpen()
+assert(focus == padPanel and padPanel.ignoreAim == true, "the panel takes the controller and the right stick stops aiming")
+assert(blocked == true, "the character does not walk while the minigame is up")
 mouseX, mouseY = 5, 5
 local x0, y0 = padPanel.padX, padPanel.padY
 assert(x0 and y0 and math.abs(x0 - W / 2) < W / 2 and math.abs(y0 - H / 2) < H / 2, "the controller cursor starts on screen")
@@ -284,22 +290,21 @@ assert(padPanel.padX == x1, "a resting stick does not drift")
 pad.axisX = 1
 for _ = 1, 100 do now = now + 100 padPanel:step() end
 assert(padPanel.padX <= W, "the cursor stays on screen")
-pad.a = true
-now = now + 16
-padPanel:step()
+padPanel:onJoypadButtonReleased(Joypad.AButton)
+assert(released == 0, "an A held over from the menu does nothing")
+padPanel:onJoypadDown(Joypad.AButton)
 assert(pressed == 1 and padPanel.held, "A pressed is the mouse held")
-now = now + 16
-padPanel:step()
-assert(pressed == 1, "holding A presses once")
-pad.a = false
-now = now + 16
-padPanel:step()
+padPanel:onJoypadDown(Joypad.AButton)
+assert(pressed == 1, "A repeat presses once")
+padPanel:onJoypadButtonReleased(Joypad.AButton)
 assert(released == 1 and not padPanel.held, "letting go of A releases")
-pad.b = true
-now = now + 16
-padPanel:step()
+padPanel:onJoypadDown(Joypad.BButton)
 assert(cancelled == true, "B stops the minigame")
-assert(focus == nil, "the controller is given back")
+assert(focus == nil and blocked == false, "the controller and walking are given back")
+focus, blocked = "unset", nil
+local dropped = padOpen()
+dropped:close()
+assert(focus == nil and blocked == false, "closing without finishing also gives the controller back")
 G.press, G.release = realPress, realRelease
 
 assert(wrongCall == nil, wrongCall)

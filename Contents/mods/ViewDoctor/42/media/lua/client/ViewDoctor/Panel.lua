@@ -201,9 +201,7 @@ function Panel:aim()
 end
 
 local function stick(id)
-    local x = (getJoypadAimingAxisX(id) or 0) + (getJoypadMovementAxisX(id) or 0)
-    local y = (getJoypadAimingAxisY(id) or 0) + (getJoypadMovementAxisY(id) or 0)
-    x, y = clamp(x, -1, 1), clamp(y, -1, 1)
+    local x, y = clamp(getJoypadAimingAxisX(id) or 0, -1, 1), clamp(getJoypadAimingAxisY(id) or 0, -1, 1)
     local l = math.sqrt(x * x + y * y)
     if l < 0.2 then return 0, 0 end
     local k = (l - 0.2) / 0.8 / l
@@ -211,19 +209,40 @@ local function stick(id)
 end
 
 function Panel:pollPad(dt)
-    local id = self.joy
-    local x, y = stick(id)
+    local x, y = stick(self.joy)
     local speed = self.height * 0.55
     self.padX = clamp(self.padX + x * speed * dt, 0, self.width)
     self.padY = clamp(self.padY + y * speed * dt, 0, self.height)
-    if isJoypadPressed(id, Joypad.BButton) then
+end
+
+function Panel:onJoypadDown(button)
+    if not self.joy or self.closed then return end
+    if button == Joypad.BButton then
         self:finish(true)
-        return
+    elseif button == Joypad.AButton and not self.padA then
+        self.padA = true
+        self:onMouseDown()
     end
-    local a = isJoypadPressed(id, Joypad.AButton) == true
-    if a and not self.padA then self:onMouseDown() end
-    if not a and self.padA then self:onMouseUp() end
-    self.padA = a
+end
+
+function Panel:onJoypadButtonReleased(button)
+    if not self.joy or self.closed then return end
+    if button == Joypad.AButton and self.padA then
+        self.padA = false
+        self:onMouseUp()
+    end
+end
+
+local function walking(on)
+    local player = getSpecificPlayer and getSpecificPlayer(0)
+    if player and player.setBlockMovement then player:setBlockMovement(not on) end
+end
+
+function Panel:releasePad()
+    if not self.joy then return end
+    if setJoypadFocus then setJoypadFocus(0, nil) end
+    walking(true)
+    self.joy = nil
 end
 
 function Panel:refreshTip()
@@ -320,10 +339,7 @@ function Panel:step()
     self.clock = self.clock + dt
     self.tunnel = math.max(0, self.tunnel - dt / 1.2)
     self.flash = math.max(0, self.flash - dt / 0.5)
-    if self.joy then
-        self:pollPad(dt)
-        if self.closed then return end
-    end
+    if self.joy then self:pollPad(dt) end
     self:refreshTip()
     local g = self.game
     if g.done then return end
@@ -385,7 +401,6 @@ end
 
 function Panel:finish(cancelled)
     if self.closed then return end
-    if self.joy and setJoypadFocus then setJoypadFocus(0, nil) end
     local quality = G.quality(self.game)
     self:close()
     self.onDone(cancelled, quality, self.game)
@@ -421,6 +436,7 @@ end
 function Panel:close()
     if self.closed then return end
     self.closed = true
+    self:releasePad()
     if self.props then
         self.props = false
         props("close")
@@ -966,9 +982,11 @@ function Panel.open(args)
     o:place(0)
     if args.joypad then
         o.joy = args.joypad
+        o.ignoreAim = true
         o.padX, o.padY = o.cx or o.width / 2, o.cy or o.height / 2
         o.padA = false
         if setJoypadFocus then setJoypadFocus(0, o) end
+        walking(false)
     end
     Panel.instance = o
     return o

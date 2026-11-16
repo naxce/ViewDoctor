@@ -118,6 +118,13 @@ end
 
 local LEGS = { UpperLeg = true, LowerLeg = true, Foot = true }
 
+local function ask(obj, method)
+    if not obj or not obj[method] then return nil end
+    local ok, v = pcall(obj[method], obj)
+    if ok then return v end
+    return nil
+end
+
 function VD_GateAction:sitFirst()
     if self.sitDone then return false end
     local c, info = self.character, self.info
@@ -125,18 +132,22 @@ function VD_GateAction:sitFirst()
         local sv = SandboxVars.ViewDoctor or {}
         local part = type(info.view) == "string" and info.view:match("^(%a+)_") or nil
         local want = c == info.patient and LEGS[part] and sv.SitForLegs ~= false and call("firstPerson") == true
-            and not c:getVehicle() and not c:isSitOnGround()
+            and not c:getVehicle() and not c:isSitOnGround() and ask(c, "isSitting") ~= true
         if not want then
             self.sitDone = true
             return false
         end
         self.sitAt = getTimestampMs()
-        c:reportEvent("EventSitOnGround")
-        return true
     end
-    if c:isSitOnGround() or getTimestampMs() - self.sitAt > 3000 then
+    local now = getTimestampMs()
+    if c:isSitOnGround() or now - self.sitAt > 3000 then
         self.sitDone = true
         return false
+    end
+    local state = ask(c, "getCurrentActionContextStateName")
+    if (state == nil or state == "idle") and (self.sitSent == nil or now - self.sitSent >= 500) then
+        self.sitSent = now
+        c:reportEvent("EventSitOnGround")
     end
     return true
 end
@@ -149,13 +160,6 @@ function VD_GateAction:waitToStart()
         if ok then return wait == true end
     end
     return false
-end
-
-local function ask(obj, method)
-    if not obj then return nil end
-    local ok, v = pcall(function() return obj[method](obj) end)
-    if ok then return v end
-    return nil
 end
 
 function VD_GateAction:start()
@@ -207,8 +211,10 @@ function VD_GateAction:update()
     if self.character ~= self.info.patient then self.character:faceThisObject(self.info.patient) end
     self.character:setMetabolicTarget(Metabolics.LightDomestic)
     local game = self.panel and self.panel.game
-    if game and ViewDoctor.Games.pressing(game) and self.info.bodyPart and self.character == self.info.patient then
-        self.info.bodyPart:setBleeding(false)
+    if game and ViewDoctor.Games.pressing(game) and self.character == self.info.patient then
+        self:press()
+    else
+        self:unpress()
     end
     if self.panel and self.panel.closed and not self.finished then self:forceStop() end
 end
@@ -223,7 +229,22 @@ function VD_GateAction:forceCancel()
     self:dress()
 end
 
+function VD_GateAction:press()
+    local part = self.info.bodyPart
+    if not part or self.heldBleed ~= nil then return end
+    self.heldBleed = part:getBleedingTime()
+    part:setBleedingTime(0)
+end
+
+function VD_GateAction:unpress()
+    local part, t = self.info.bodyPart, self.heldBleed
+    if t == nil then return end
+    self.heldBleed = nil
+    if part and t > 0 and part:getBleedingTime() <= 0 then part:setBleedingTime(t) end
+end
+
 function VD_GateAction:cleanup()
+    self:unpress()
     call("stop")
     self:dress()
     if self.panel and not self.panel.closed then
@@ -245,6 +266,7 @@ end
 function VD_GateAction:resolve(cancelled, quality, game)
     if self.finished then return end
     self.finished = true
+    self:unpress()
     call("stop")
     local info = self.info
     if cancelled then

@@ -77,7 +77,9 @@ public final class Pose {
     private static volatile boolean flatKnown;
     private static float clock;
     static volatile float flinchK;
-    private static float flinchT = 1f;
+    private static volatile float flinchT = 1f;
+    private static float shownFlinch;
+    private static boolean sideFixed;
     private static final Matrix4f spin = new Matrix4f(), spun = new Matrix4f();
     private static Limb checked;
     private static String[] heldSpec;
@@ -144,6 +146,7 @@ public final class Pose {
                 skinReady = false;
                 held = false;
                 flatKnown = false;
+                sideFixed = false;
                 skin = s[1].isEmpty() ? null : Body.limb(IsoPlayer.players[0], part);
                 seen = false;
                 pickable = false;
@@ -342,7 +345,6 @@ public final class Pose {
                 return;
             }
             l.slice(a, b, frameZ, frameY);
-            if (!flatKnown) learnFlat(l);
             if (checked != l) {
                 checked = l;
                 float sp = l.spread(a, b);
@@ -352,6 +354,7 @@ public final class Pose {
                     return;
                 }
             }
+            if (!flatKnown) learnFlat(l);
         }
         skinReady = true;
     }
@@ -397,10 +400,13 @@ public final class Pose {
         float out = a * SWAY;
         if (pitch) {
             out += (float) Math.sin(t * 2 * Math.PI * 0.25) * BREATH;
-            float f = flinchT < 1f ? (float) Math.sin(Math.PI * flinchT) * (1f - flinchT) : 0f;
-            out += f * FLINCH * flinchK * 2f;
         }
         return out;
+    }
+
+    private static float kick() {
+        float t = flinchT;
+        return t < 1f ? (float) Math.sin(Math.PI * t) * (1f - t) * FLINCH * flinchK * 2f : 0f;
     }
 
     static void surface(float lx, float ly, float lift, float[] out) {
@@ -648,7 +654,11 @@ public final class Pose {
             look[i] -= axis[i] * la;
         }
         if (!Reach.normalize(face) || !Reach.normalize(look)) return;
-        if (dot(face, look) < 0f) scale(face, -1f);
+        if (!sideFixed) {
+            if (dot(face, look) < 0f) scale(flatLocal, -1f);
+            sideFixed = true;
+            return;
+        }
         float angle = (float) Math.acos(clamp(dot(face, look), -1f, 1f));
         float sign = dot(Reach.cross(face, look), axis) >= 0f ? 1f : -1f;
         float a = Math.min(angle, MAX_ROLL) * w;
@@ -669,14 +679,17 @@ public final class Pose {
     }
 
     private static void ease(float dt, float to) throws ReflectiveOperationException {
-        float now = lookPitch.getFloat(null);
+        float now = lookPitch.getFloat(null) - shownFlinch;
+        shownFlinch = 0f;
         lookPitch.setFloat(null, now + (to - now) * Math.min(1f, dt * LOOK_RATE));
     }
 
     private static void look(IsoPlayer p, float dt, float want, float w) throws ReflectiveOperationException {
-        float now = lookPitch.getFloat(null);
+        float now = lookPitch.getFloat(null) - shownFlinch;
         float goal = want + sway(true) * w;
-        lookPitch.setFloat(null, now + (goal - now) * Math.min(1f, dt * LOOK_RATE) * w);
+        float eased = now + (goal - now) * Math.min(1f, dt * LOOK_RATE) * w;
+        shownFlinch = kick() * w;
+        lookPitch.setFloat(null, eased + shownFlinch);
         lookYaw.setFloat(null, p.getDirectionAngleRadians() + sway(false) * w);
     }
 

@@ -454,4 +454,38 @@ local third = G:new(player, legBandage("UpperLeg_L"), T.resolve(legBandage("Uppe
 assert(third:waitToStart() == false and #events == 0, "outside first person nobody sits")
 posed.third = nil
 
+player.sitting = false
+player.state = "turning"
+events = {}
+local waits = G:new(player, legBandage("LowerLeg_R"), T.resolve(legBandage("LowerLeg_R")))
+function player:getCurrentActionContextStateName() return self.state end
+assert(waits:waitToStart() == true and #events == 0, "no sit event before the character is idle")
+player.state = "idle"
+assert(waits:waitToStart() == true and events[1] == "EventSitOnGround", "idle, it asks to sit")
+clockMs = clockMs + 600
+assert(waits:waitToStart() == true and #events == 2, "a dropped sit event is sent again")
+function player:isSitting() return true end
+events = {}
+local chair = G:new(player, legBandage("LowerLeg_R"), T.resolve(legBandage("LowerLeg_R")))
+assert(chair:waitToStart() == false and #events == 0, "someone in a chair is not sat on the ground")
+function player:isSitting() return false end
+
+local neckPart = player:getBodyDamage():getBodyPart("Neck")
+neckPart.bleed = 50
+local neckAction = { Type = "ISApplyBandage", character = player, otherPlayer = player, bodyPart = neckPart, doIt = true }
+local ng = G:new(player, neckAction, T.resolve(neckAction))
+ng.panel = { game = { phase = "press", pressing = true }, closed = false }
+ng:update()
+assert(neckPart.bleed == 0, "pressing the neck stops the blood loss")
+ng.panel.game.pressing = false
+ng:update()
+assert(neckPart.bleed == 50, "letting go brings the bleeding back")
+ng.panel.game.pressing = true
+ng:update()
+assert(neckPart.bleed == 0, "pressing again stops it again")
+ng.panel.closed = true
+ng.finished = true
+ng:cleanup()
+assert(neckPart.bleed == 50, "stopping the treatment never leaves the bleed hidden")
+
 print("core ok")
