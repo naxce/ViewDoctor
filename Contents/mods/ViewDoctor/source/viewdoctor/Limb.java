@@ -15,6 +15,9 @@ public final class Limb {
 
     private final int[] source;
     private final int[] tri;
+    private final boolean[] core;
+    private int castTri;
+    private float castB1, castB2;
     private final String[] names;
     private final Matrix4f[] mats;
     private final int[] qb;
@@ -36,9 +39,10 @@ public final class Limb {
     private final float[] tmpP = new float[3], tmpN = new float[3], tmpP2 = new float[3], tmpN2 = new float[3];
     private final float[] bary = new float[3];
 
-    private Limb(int[] source, int[] tri, String[] names, int[] qb, float[] qw, float[] q, int nv) {
+    private Limb(int[] source, int[] tri, boolean[] core, String[] names, int[] qb, float[] qw, float[] q, int nv) {
         this.source = source;
         this.tri = tri;
+        this.core = core;
         this.names = names;
         this.mats = new Matrix4f[names.length];
         this.qb = qb;
@@ -54,7 +58,7 @@ public final class Limb {
         String side = part.endsWith("_L") ? "L" : part.endsWith("_R") ? "R" : null;
         if (side == null) return null;
         String b = "Bip01_" + side + "_";
-        if (part.startsWith("Hand")) return new String[] { b + "Hand", b + "Finger" };
+        if (part.startsWith("Hand")) return new String[] { b + "Hand", b + "Finger1", b + "Finger2", b + "Finger3", b + "Finger4" };
         if (part.startsWith("ForeArm")) return new String[] { b + "Forearm" };
         if (part.startsWith("UpperArm")) return new String[] { b + "UpperArm" };
         if (part.startsWith("UpperLeg")) return new String[] { b + "Thigh" };
@@ -74,12 +78,15 @@ public final class Limb {
             for (String pre : partBones) if (name.startsWith(pre)) in[v] = true;
         }
         List<Integer> kept = new ArrayList<>();
+        List<Boolean> mine = new ArrayList<>();
         for (int t = 0; t < mesh.tris.length; t += 3) {
             int i0 = mesh.tris[t], i1 = mesh.tris[t + 1], i2 = mesh.tris[t + 2];
-            if (in[i0] || in[i1] || in[i2]) {
+            int count = (in[i0] ? 1 : 0) + (in[i1] ? 1 : 0) + (in[i2] ? 1 : 0);
+            if (count > 0) {
                 kept.add(i0);
                 kept.add(i1);
                 kept.add(i2);
+                mine.add(count >= 2);
             }
         }
         if (kept.size() / 3 < 8) return null;
@@ -125,7 +132,9 @@ public final class Limb {
         }
         String[] names = new String[boneSlot.size()];
         for (Map.Entry<Integer, Integer> e : boneSlot.entrySet()) names[e.getValue()] = mesh.bones[e.getKey()];
-        return new Limb(source, tri, names, qb, qw, q, nv);
+        boolean[] core = new boolean[mine.size()];
+        for (int i = 0; i < core.length; i++) core[i] = mine.get(i);
+        return new Limb(source, tri, core, names, qb, qw, q, nv);
     }
 
     public String[] needs() {
@@ -240,37 +249,49 @@ public final class Limb {
                 }
                 if (lo <= axial + 1e-5f && hi >= axial - 1e-5f) near[nn++] = i;
             }
-            boolean all = nn > 0;
-            for (int r = 0; r < RAYS && all; r++) {
+            int hits = 0, owned = 0;
+            for (int r = 0; r < RAYS && nn > 0; r++) {
                 double th = 2 * Math.PI * r / RAYS;
                 float c = (float) Math.cos(th), sn = (float) Math.sin(th);
                 float dx = z[0] * c + y[0] * sn, dy = z[1] * c + y[1] * sn, dz = z[2] * c + y[2] * sn;
-                float best = -1f;
-                int bt = -1;
-                float b1 = 0f, b2 = 0f;
-                for (int j = 0; j < nn; j++) {
-                    int i = near[j];
-                    float tt = ray(cx, cy, cz, dx, dy, dz, i);
-                    if (tt > best) {
-                        best = tt;
-                        bt = i;
-                        b1 = bary[1];
-                        b2 = bary[2];
-                    }
-                }
+                ownT[r] = outermost(cx, cy, cz, dx, dy, dz, near, nn, true);
+                ownI[r] = castTri;
+                ownU[r] = castB1;
+                ownV[r] = castB2;
+                anyT[r] = outermost(cx, cy, cz, dx, dy, dz, near, nn, false);
+                anyI[r] = castTri;
+                anyU[r] = castB1;
+                anyV[r] = castB2;
+                if (ownT[r] > 0f) sorted[owned++] = ownT[r];
+            }
+            float med = -1f;
+            if (owned > 0) {
+                java.util.Arrays.sort(sorted, 0, owned);
+                med = sorted[owned / 2];
+            }
+            for (int r = 0; r < RAYS && nn > 0; r++) {
+                double th = 2 * Math.PI * r / RAYS;
+                float c = (float) Math.cos(th), sn = (float) Math.sin(th);
+                float dx = z[0] * c + y[0] * sn, dy = z[1] * c + y[1] * sn, dz = z[2] * c + y[2] * sn;
+                boolean useOwn = ownT[r] > 0f && (anyT[r] <= 0f || med < 0f || Math.abs(ownT[r] - med) <= 2f * Math.abs(anyT[r] - med) + 0.002f);
+                float best = useOwn ? ownT[r] : anyT[r];
                 int at = (s * RAYS + r) * 3;
-                if (bt < 0) {
-                    all = false;
-                    break;
+                if (best <= 0f) {
+                    rad[s * RAYS + r] = -1f;
+                    continue;
                 }
+                hits++;
                 hit[at] = cx + dx * best;
                 hit[at + 1] = cy + dy * best;
                 hit[at + 2] = cz + dz * best;
                 rad[s * RAYS + r] = best;
-                normalAt(bt, b1, b2, dx, dy, dz, hitN, at);
+                if (useOwn) normalAt(ownI[r], ownU[r], ownV[r], dx, dy, dz, hitN, at);
+                else normalAt(anyI[r], anyU[r], anyV[r], dx, dy, dz, hitN, at);
             }
-            ok[s] = all;
-            if (!all) continue;
+            ok[s] = hits >= RAYS * 0.6f;
+            if (!ok[s]) continue;
+            hits -= despike(s);
+            if (hits < RAYS) fill(s, cx, cy, cz);
             int base = s * (RAYS + 1);
             cum[base] = 0f;
             for (int r = 0; r < RAYS; r++) {
@@ -294,12 +315,12 @@ public final class Limb {
             out[k] = tmpP[k] + (tmpP2[k] - tmpP[k]) * t;
         }
         if (norm(normal) < 1e-6f) return false;
-        snap(lx, out, normal);
+        if (!snap(lx, out, normal)) return false;
         for (int k = 0; k < 3; k++) out[k] += normal[k] * lift;
         return true;
     }
 
-    private void snap(float lx, float[] out, float[] normal) {
+    private boolean snap(float lx, float[] out, float[] normal) {
         float axial = lx * len;
         float cx = a[0] + x[0] * axial, cy = a[1] + x[1] * axial, cz = a[2] + x[2] * axial;
         float dx = out[0] - cx, dy = out[1] - cy, dz = out[2] - cz;
@@ -308,28 +329,30 @@ public final class Limb {
         dy -= x[1] * along;
         dz -= x[2] * along;
         float d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d < 1e-6f) return;
+        if (d < 1e-6f) return false;
         dx /= d;
         dy /= d;
         dz /= d;
-        float best = -1f;
-        int bt = -1;
-        float b1 = 0f, b2 = 0f;
-        int nt = tri.length / 3;
-        for (int i = 0; i < nt; i++) {
-            float tt = ray(cx, cy, cz, dx, dy, dz, i);
-            if (tt > best) {
-                best = tt;
-                bt = i;
-                b1 = bary[1];
-                b2 = bary[2];
-            }
+        int n = tri.length / 3;
+        float own = outermost(cx, cy, cz, dx, dy, dz, null, n, true);
+        int oi = castTri;
+        float ou = castB1, ov = castB2;
+        float any = outermost(cx, cy, cz, dx, dy, dz, null, n, false);
+        float best;
+        if (own > 0f && (any <= 0f || Math.abs(own - d) <= 2f * Math.abs(any - d) + 0.002f)) {
+            best = own;
+            castTri = oi;
+            castB1 = ou;
+            castB2 = ov;
+        } else {
+            best = any;
         }
-        if (bt < 0) return;
+        if (best <= 0f) return false;
         out[0] = cx + dx * best;
         out[1] = cy + dy * best;
         out[2] = cz + dz * best;
-        normalAt(bt, b1, b2, dx, dy, dz, normal, 0);
+        normalAt(castTri, castB1, castB2, dx, dy, dz, normal, 0);
+        return true;
     }
 
     private boolean at(int s, float ly, float[] out, float[] normal) {
@@ -353,13 +376,8 @@ public final class Limb {
 
     public boolean pick(float[] from, float[] dir, float[] out) {
         if (!sliced) return false;
-        int nt = tri.length / 3;
-        float best = Float.MAX_VALUE;
-        for (int i = 0; i < nt; i++) {
-            float tt = ray(from[0], from[1], from[2], dir[0], dir[1], dir[2], i);
-            if (tt > 0f && tt < best) best = tt;
-        }
-        if (best == Float.MAX_VALUE) return false;
+        float best = nearest(from, dir);
+        if (best < 0f) return false;
         float hx = from[0] + dir[0] * best - a[0], hy = from[1] + dir[1] * best - a[1], hz = from[2] + dir[2] * best - a[2];
         float axial = hx * x[0] + hy * x[1] + hz * x[2];
         float lx = axial / len;
@@ -452,6 +470,86 @@ public final class Limb {
         float h0 = rad[s0 * RAYS + r] + (rad[s0 * RAYS + r1] - rad[s0 * RAYS + r]) * u;
         float h1 = rad[(s0 + 1) * RAYS + r] + (rad[(s0 + 1) * RAYS + r1] - rad[(s0 + 1) * RAYS + r]) * u;
         return h0 + (h1 - h0) * t;
+    }
+
+    private final float[] ownT = new float[RAYS], ownU = new float[RAYS], ownV = new float[RAYS], anyT = new float[RAYS], anyU = new float[RAYS], anyV = new float[RAYS], sorted = new float[RAYS];
+    private final int[] ownI = new int[RAYS], anyI = new int[RAYS];
+
+    private float outermost(float cx, float cy, float cz, float dx, float dy, float dz, int[] list, int n, boolean own) {
+        float best = -1f;
+        castTri = -1;
+        for (int j = 0; j < n; j++) {
+            int i = list == null ? j : list[j];
+            if (own && !core[i]) continue;
+            float tt = ray(cx, cy, cz, dx, dy, dz, i);
+            if (tt > best) {
+                best = tt;
+                castTri = i;
+                castB1 = bary[1];
+                castB2 = bary[2];
+            }
+        }
+        return best;
+    }
+
+    private float nearest(float[] from, float[] dir) {
+        float best = Float.MAX_VALUE;
+        int nt = tri.length / 3;
+        for (int i = 0; i < nt; i++) {
+            float tt = ray(from[0], from[1], from[2], dir[0], dir[1], dir[2], i);
+            if (tt > 0f && tt < best) best = tt;
+        }
+        return best == Float.MAX_VALUE ? -1f : best;
+    }
+
+    private final float[] around = new float[5], spiked = new float[RAYS];
+
+    private int despike(int s) {
+        int base = s * RAYS, removed = 0;
+        for (int r = 0; r < RAYS; r++) spiked[r] = rad[base + r];
+        for (int r = 0; r < RAYS; r++) {
+            if (spiked[r] < 0f) continue;
+            int m = 0;
+            for (int k = -2; k <= 2; k++) {
+                float v = spiked[(r + k + RAYS) % RAYS];
+                if (v >= 0f) around[m++] = v;
+            }
+            if (m < 3) continue;
+            java.util.Arrays.sort(around, 0, m);
+            float med = around[m / 2];
+            if (Math.abs(spiked[r] - med) > 0.35f * med) {
+                rad[base + r] = -1f;
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    private void fill(int s, float cx, float cy, float cz) {
+        for (int r = 0; r < RAYS; r++) {
+            if (rad[s * RAYS + r] >= 0f) continue;
+            int back = 1, fwd = 1;
+            while (back < RAYS && rad[s * RAYS + (r - back + RAYS) % RAYS] < 0f) back++;
+            while (fwd < RAYS && rad[s * RAYS + (r + fwd) % RAYS] < 0f) fwd++;
+            float r0 = rad[s * RAYS + (r - back + RAYS) % RAYS], r1 = rad[s * RAYS + (r + fwd) % RAYS];
+            float radius = r0 + (r1 - r0) * back / (float) (back + fwd);
+            double th = 2 * Math.PI * r / RAYS;
+            float c = (float) Math.cos(th), sn = (float) Math.sin(th);
+            float dx = z[0] * c + y[0] * sn, dy = z[1] * c + y[1] * sn, dz = z[2] * c + y[2] * sn;
+            int at = (s * RAYS + r) * 3;
+            hit[at] = cx + dx * radius;
+            hit[at + 1] = cy + dy * radius;
+            hit[at + 2] = cz + dz * radius;
+            hitN[at] = dx;
+            hitN[at + 1] = dy;
+            hitN[at + 2] = dz;
+        }
+        for (int r = 0; r < RAYS; r++) {
+            if (rad[s * RAYS + r] >= 0f) continue;
+            int at = (s * RAYS + r) * 3;
+            float ex = hit[at] - cx, ey = hit[at + 1] - cy, ez = hit[at + 2] - cz;
+            rad[s * RAYS + r] = (float) Math.sqrt(ex * ex + ey * ey + ez * ez);
+        }
     }
 
     private float ray(float ox, float oy, float oz, float dx, float dy, float dz, int i) {

@@ -79,7 +79,8 @@ public final class Pose {
     static volatile float flinchK;
     private static float flinchT = 1f;
     private static final Matrix4f spin = new Matrix4f(), spun = new Matrix4f();
-    private static String[] checked;
+    private static Limb checked;
+    private static String[] heldSpec;
     private static volatile boolean skinReady;
     private static boolean held;
     private static final float[] heldZ = new float[3];
@@ -308,7 +309,7 @@ public final class Pose {
         length = Reach.dist(pa, pb);
         limbBone = "Bip01_" + s[3];
         limbMatrix = m;
-        if (held) {
+        if (held && heldSpec == s) {
             float[] toward = { m.m00 * heldZ[0] + m.m01 * heldZ[1] + m.m02 * heldZ[2], m.m10 * heldZ[0] + m.m11 * heldZ[1] + m.m12 * heldZ[2], m.m20 * heldZ[0] + m.m21 * heldZ[1] + m.m22 * heldZ[2] };
             framed = Reach.frame(a, b, toward, frameX, frameY, frameZ);
             return;
@@ -320,6 +321,7 @@ public final class Pose {
             heldZ[0] = m.m00 * frameZ[0] + m.m10 * frameZ[1] + m.m20 * frameZ[2];
             heldZ[1] = m.m01 * frameZ[0] + m.m11 * frameZ[1] + m.m21 * frameZ[2];
             heldZ[2] = m.m02 * frameZ[0] + m.m12 * frameZ[1] + m.m22 * frameZ[2];
+            heldSpec = s;
             held = true;
         }
     }
@@ -334,11 +336,15 @@ public final class Pose {
                 if (i < 0) return null;
                 Matrix4f m = models[i];
                 return m != null ? m : ap.getModelTransformAt(i);
-            })) return;
+            })) {
+                Body.disable("a bone of the body mesh is missing from the skeleton: " + String.join(", ", l.needs()));
+                skin = null;
+                return;
+            }
             l.slice(a, b, frameZ, frameY);
             if (!flatKnown) learnFlat(l);
-            if (checked != spec) {
-                checked = spec;
+            if (checked != l) {
+                checked = l;
                 float sp = l.spread(a, b);
                 if (!(sp > radius * 0.15f && sp < radius * 3f)) {
                     Body.disable("the skin does not line up with the bones (" + sp + " from the bone, cylinder " + radius + ")");
@@ -527,6 +533,15 @@ public final class Pose {
                 Reach.normalize(md);
                 synchronized (l) {
                     hit = l.pick(mf, md, picked);
+                    if (!hit && !flat) {
+                        float px = picked[0], py = picked[1];
+                        if (Reach.pick(from, dir, ra, rb, rz, ry, rr, picked) && !l.surface(picked[0], picked[1], 0f, showAt, showN)) {
+                            hit = true;
+                        } else {
+                            picked[0] = px;
+                            picked[1] = py;
+                        }
+                    }
                 }
             } else {
                 hit = flat ? Reach.pickPatch(from, dir, ra, rb, rz, ry, rr * 2f, picked) : Reach.pick(from, dir, ra, rb, rz, ry, rr, picked);

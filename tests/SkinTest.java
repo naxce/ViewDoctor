@@ -285,6 +285,68 @@ public class SkinTest {
         }
     }
 
+    static void limbTopsReachable(SkinMesh m, String what) {
+        float[] a = new float[3], b = new float[3], z = new float[3], y = new float[3];
+        float[] out = new float[3], n = new float[3], got = new float[2];
+        for (String part : new String[] { "UpperLeg_L", "UpperArm_R", "ForeArm_L", "Hand_R" }) {
+            Limb limb = posed(m, part, a, b, z, y);
+            for (float lx : new float[] { 0.16f, 0.2f, 0.5f, 0.65f }) {
+                for (float ly : new float[] { 0.3f, 0.5f, 0.7f }) {
+                    check(limb.surface(lx, ly, 0.05f, out, n), what + " " + part + ": skin found at (" + lx + ", " + ly + ")");
+                    float[] dir = { -n[0], -n[1], -n[2] };
+                    check(limb.pick(out, dir, got), what + " " + part + ": click reaches (" + lx + ", " + ly + ")");
+                    check(Math.abs(got[0] - lx) < 0.03f && Math.abs(got[1] - ly) < 0.03f, what + " " + part + ": click at (" + lx + ", " + ly + ") came back (" + got[0] + ", " + got[1] + ")");
+                }
+            }
+        }
+    }
+
+    static void smoothOutline(SkinMesh m, String what) {
+        float[] a = new float[3], b = new float[3], z = new float[3], y = new float[3];
+        float[] out = new float[3], n = new float[3], prev = new float[3];
+        String[] parts = { "UpperLeg_L", "UpperLeg_R" };
+        float[][] at = { { 0.5f, 0.7f }, { 0.5f, 0.7f } };
+        for (int i = 0; i < parts.length; i++) {
+            Limb limb = posed(m, parts[i], a, b, z, y);
+            float[] axis = sub(b, a);
+            normalize(axis);
+            for (float lx : at[i]) {
+                boolean have = false;
+                for (int k = 2; k <= 18; k++) {
+                    float ly = k / 20f;
+                    if (!limb.surface(lx, ly, 0f, out, n)) {
+                        have = false;
+                        continue;
+                    }
+                    if (have) {
+                        float step = limb.arc(lx, ly - 0.05f, ly);
+                        float gap = dist(out, prev);
+                        check(gap < step * 2.5f + 0.004f, what + " " + parts[i] + ": surface jumps " + gap + " for a skin step of " + step + " at (" + lx + ", " + ly + ")");
+                    }
+                    prev[0] = out[0];
+                    prev[1] = out[1];
+                    prev[2] = out[2];
+                    have = true;
+                }
+            }
+        }
+    }
+
+    static void fbxBodyRefused() {
+        java.util.Set<String> files = new java.util.HashSet<>();
+        files.add("media/models_X/Skinned/FemaleBody.x");
+        check("media/models_X/Skinned/FemaleBody.x".equals(Body.file("media/models_X/Skinned/FemaleBody", files::contains)), "vanilla .x is used");
+        files.add("media/models_X/Skinned/FemaleBody.fbx");
+        check(Body.file("media/models_X/Skinned/FemaleBody", files::contains) == null, "an .fbx body wins over the .x, as in the game, and is refused");
+        files.clear();
+        files.add("media/models_X/Skinned/FemaleBody.glb");
+        files.add("media/models_X/Skinned/FemaleBody.x");
+        check(Body.file("media/models_X/Skinned/FemaleBody", files::contains) == null, "a .glb body is refused");
+        files.clear();
+        files.add("media/models_X/Skinned/Odd.x");
+        check("media/models_X/Skinned/Odd.x".equals(Body.file("media/models_X/Skinned/Odd.x", files::contains)), "a name that already has .x is kept");
+    }
+
     static void rejectsBinary() {
         try {
             SkinMesh.parse(new StringReader("xof 0303bin 0032"));
@@ -311,9 +373,12 @@ public class SkinTest {
             missFallsBack(m, what);
             rebuildForOtherPart(m, what);
             spreadAroundBone(m, what);
+            limbTopsReachable(m, what);
+            smoothOutline(m, what);
         }
         fast(female);
         fallbackOnBinary();
+        fbxBodyRefused();
         System.out.println("SkinTest ok");
     }
 }

@@ -1,9 +1,11 @@
 package viewdoctor;
 
+import java.io.File;
 import java.io.FileReader;
 import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import zombie.ZomboidFileSystem;
 import zombie.characters.IsoPlayer;
@@ -21,10 +23,13 @@ public final class Body {
         String[] bones = Limb.bonesFor(part);
         if (off || p == null || bones == null) return null;
         try {
-            ModelScript script = ScriptManager.instance.getModelScript(p.isFemale() ? "FemaleBody" : "MaleBody");
+            ModelScript script = p.getHumanVisual() == null ? null : p.getHumanVisual().getModelScript();
+            if (script == null) script = ScriptManager.instance.getModelScript(p.isFemale() ? "FemaleBody" : "MaleBody");
             String name = script == null ? null : script.getMeshName();
             if (name == null) return fail("no body model script");
-            String path = ZomboidFileSystem.instance.getString("media/models_X/" + name + ".x");
+            String rel = file("media/models_X/" + name, r -> new File(ZomboidFileSystem.instance.getString(r)).exists());
+            if (rel == null) return fail("the body mesh " + name + " is not a text .x file");
+            String path = ZomboidFileSystem.instance.getString(rel);
             String key = path + "|" + part;
             Limb limb = limbs.get(key);
             if (limb != null) return limb;
@@ -44,6 +49,16 @@ public final class Body {
         } catch (Throwable t) {
             return fail(String.valueOf(t));
         }
+    }
+
+    public static String file(String base, Predicate<String> exists) {
+        String low = base.toLowerCase();
+        if (low.endsWith(".x")) return exists.test(base) ? base : null;
+        if (low.endsWith(".fbx") || low.endsWith(".glb") || low.endsWith(".txt")) return null;
+        for (String ext : new String[] { ".fbx", ".glb", ".x" }) {
+            if (exists.test(base + ext)) return ".x".equals(ext) ? base + ext : null;
+        }
+        return null;
     }
 
     public static SkinMesh read(Reader in, String path) {
