@@ -144,6 +144,24 @@ public final class Limb {
         return tri;
     }
 
+    public float spread(float[] from, float[] to) {
+        float dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
+        float l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (l < 1e-6f) return Float.MAX_VALUE;
+        dx /= l;
+        dy /= l;
+        dz /= l;
+        int nv = p.length / 3;
+        float sum = 0f;
+        for (int i = 0; i < nv; i++) {
+            float ex = p[i * 3] - from[0], ey = p[i * 3 + 1] - from[1], ez = p[i * 3 + 2] - from[2];
+            float t = ex * dx + ey * dy + ez * dz;
+            float rx = ex - dx * t, ry = ey - dy * t, rz = ez - dz * t;
+            sum += (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
+        }
+        return nv == 0 ? Float.MAX_VALUE : sum / nv;
+    }
+
     public boolean skin(Function<String, Matrix4f> model) {
         sliced = false;
         for (int i = 0; i < names.length; i++) {

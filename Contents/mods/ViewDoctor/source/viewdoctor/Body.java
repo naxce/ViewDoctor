@@ -56,6 +56,10 @@ public final class Body {
         }
     }
 
+    static void disable(String why) {
+        fail(why);
+    }
+
     private static Limb fail(String why) {
         if (!off) System.out.println("[ViewDoctor] body mesh off, using the cylinder: " + why);
         off = true;

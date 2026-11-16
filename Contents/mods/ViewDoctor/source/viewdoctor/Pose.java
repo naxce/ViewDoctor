@@ -69,6 +69,7 @@ public final class Pose {
     static final float[] handDir = new float[3];
     static final float[] normal = new float[3];
     private static volatile Limb skin;
+    private static String[] checked;
     private static volatile boolean skinReady;
     private static boolean held;
     private static final float[] heldZ = new float[3];
@@ -322,6 +323,15 @@ public final class Pose {
                 return m != null ? m : ap.getModelTransformAt(i);
             })) return;
             l.slice(a, b, frameZ, frameY);
+            if (checked != spec) {
+                checked = spec;
+                float sp = l.spread(a, b);
+                if (!(sp > radius * 0.15f && sp < radius * 3f)) {
+                    Body.disable("the skin does not line up with the bones (" + sp + " from the bone, cylinder " + radius + ")");
+                    skin = null;
+                    return;
+                }
+            }
         }
         skinReady = true;
     }

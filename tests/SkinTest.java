@@ -274,6 +274,17 @@ public class SkinTest {
         Body.off = false;
     }
 
+    static void spreadAroundBone(SkinMesh m, String what) {
+        float[] a = new float[3], b = new float[3], z = new float[3], y = new float[3];
+        for (String part : PARTS) {
+            Limb limb = posed(m, part, a, b, z, y);
+            float s = limb.spread(a, b);
+            check(s > 0.01f && s < 0.12f, what + " " + part + ": skin sits " + s + " from the bone line");
+            float[] far = { a[0] + z[0], a[1] + z[1], a[2] + z[2] }, far2 = { b[0] + z[0], b[1] + z[1], b[2] + z[2] };
+            check(limb.spread(far, far2) > 0.5f, what + " " + part + ": a bone line off the limb reads far");
+        }
+    }
+
     static void rejectsBinary() {
         try {
             SkinMesh.parse(new StringReader("xof 0303bin 0032"));
@@ -299,6 +310,7 @@ public class SkinTest {
             equalSkinSteps(m, what);
             missFallsBack(m, what);
             rebuildForOtherPart(m, what);
+            spreadAroundBone(m, what);
         }
         fast(female);
         fallbackOnBinary();
