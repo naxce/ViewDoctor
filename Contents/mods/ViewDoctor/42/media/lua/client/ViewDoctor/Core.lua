@@ -116,7 +116,33 @@ function VD_GateAction:isValid()
     return true
 end
 
+local LEGS = { UpperLeg = true, LowerLeg = true, Foot = true }
+
+function VD_GateAction:sitFirst()
+    if self.sitDone then return false end
+    local c, info = self.character, self.info
+    if self.sitAt == nil then
+        local sv = SandboxVars.ViewDoctor or {}
+        local part = type(info.view) == "string" and info.view:match("^(%a+)_") or nil
+        local want = c == info.patient and LEGS[part] and sv.SitForLegs ~= false and call("firstPerson") == true
+            and not c:getVehicle() and not c:isSitOnGround()
+        if not want then
+            self.sitDone = true
+            return false
+        end
+        self.sitAt = getTimestampMs()
+        c:reportEvent("EventSitOnGround")
+        return true
+    end
+    if c:isSitOnGround() or getTimestampMs() - self.sitAt > 3000 then
+        self.sitDone = true
+        return false
+    end
+    return true
+end
+
 function VD_GateAction:waitToStart()
+    if self:sitFirst() then return true end
     local real = self.real
     if real.waitToStart then
         local ok, wait = pcall(real.waitToStart, real)

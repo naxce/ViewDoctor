@@ -42,6 +42,10 @@ public final class PoseLua {
         return Pose.span();
     }
 
+    public static void flinch(double k) {
+        Pose.flinch((float) k);
+    }
+
     public static double arc(double lx, double ly0, double ly1) {
         float u = Pose.unit;
         float d = Pose.arc((float) lx, (float) ly0, (float) ly1);

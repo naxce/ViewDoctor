@@ -14,8 +14,12 @@ import zombie.core.skinnedmodel.model.SkinningData;
 import zombie.iso.Vector3;
 
 public final class Pose {
-    private static final float BLEND_SECONDS = 0.35f;
-    private static final float LOOK_RATE = 7f;
+    private static final float BLEND_SECONDS = 0.9f;
+    private static final float LOOK_RATE = 4f;
+    private static final float MAX_ROLL = 1.05f;
+    private static final float SWAY = 0.009f;
+    private static final float BREATH = 0.005f;
+    private static final float FLINCH = 0.045f;
     private static final float ARM_METRES = 0.56f;
     private static final float LEG_METRES = 0.85f;
     private static final float HEAD_METRES = 1.55f;
@@ -45,7 +49,7 @@ public final class Pose {
         0.45f, 0.3f, -0.05f, 0.6f, 0.7f, 1f,
         0.45f, 0.3f, -0.05f, 0.6f, 0.7f, 1f,
         0.4f, 0.4f, -0.1f, 0.6f, 0.7f, 1f,
-        1.35f, 0.75f, 0.03f,
+        1.35f, 0.75f, 0.008f,
         0.8f, -1f, -0.2f,
         0.16f,
     };
@@ -69,6 +73,12 @@ public final class Pose {
     static final float[] handDir = new float[3];
     static final float[] normal = new float[3];
     private static volatile Limb skin;
+    private static final float[] flatLocal = new float[3];
+    private static volatile boolean flatKnown;
+    private static float clock;
+    static volatile float flinchK;
+    private static float flinchT = 1f;
+    private static final Matrix4f spin = new Matrix4f(), spun = new Matrix4f();
     private static String[] checked;
     private static volatile boolean skinReady;
     private static boolean held;
@@ -132,6 +142,7 @@ public final class Pose {
                 spec = s;
                 skinReady = false;
                 held = false;
+                flatKnown = false;
                 skin = s[1].isEmpty() ? null : Body.limb(IsoPlayer.players[0], part);
                 seen = false;
                 pickable = false;
@@ -188,6 +199,8 @@ public final class Pose {
         long now = System.nanoTime();
         float dt = lastNanos == 0L ? 0f : Math.min(0.1f, (now - lastNanos) * 1e-9f);
         lastNanos = now;
+        clock += dt;
+        flinchT = Math.min(1f, flinchT + dt / 0.35f);
         weight = active ? Math.min(1f, weight + dt / BLEND_SECONDS) : Math.max(0f, weight - dt / BLEND_SECONDS);
         if (!active && weight <= 0f) {
             lastNanos = 0L;
@@ -323,6 +336,7 @@ public final class Pose {
                 return m != null ? m : ap.getModelTransformAt(i);
             })) return;
             l.slice(a, b, frameZ, frameY);
+            if (!flatKnown) learnFlat(l);
             if (checked != spec) {
                 checked = spec;
                 float sp = l.spread(a, b);
@@ -334,6 +348,53 @@ public final class Pose {
             }
         }
         skinReady = true;
+    }
+
+    private static void learnFlat(Limb l) {
+        Matrix4f m = models[boneA];
+        if (m == null || !s1(spec)) return;
+        float best = Float.MAX_VALUE;
+        float[] side = new float[3], pick = null;
+        for (int i = 0; i < 12; i++) {
+            double t = Math.PI * i / 12;
+            for (int k = 0; k < 3; k++) side[k] = (float) (frameZ[k] * Math.cos(t) + frameY[k] * Math.sin(t));
+            float h1 = l.half(0.5f, side);
+            float[] back = { -side[0], -side[1], -side[2] };
+            float h2 = l.half(0.5f, back);
+            if (h1 <= 0f || h2 <= 0f) continue;
+            if (h1 + h2 < best) {
+                best = h1 + h2;
+                pick = side.clone();
+            }
+        }
+        if (pick == null) return;
+        float sc = m.m00 * m.m00 + m.m10 * m.m10 + m.m20 * m.m20;
+        if (sc < 1e-9f) return;
+        flatLocal[0] = (m.m00 * pick[0] + m.m10 * pick[1] + m.m20 * pick[2]) / sc;
+        flatLocal[1] = (m.m01 * pick[0] + m.m11 * pick[1] + m.m21 * pick[2]) / sc;
+        flatLocal[2] = (m.m02 * pick[0] + m.m12 * pick[1] + m.m22 * pick[2]) / sc;
+        flatKnown = true;
+    }
+
+    private static boolean s1(String[] s) {
+        return s != null && "arm".equals(s[1]) && !s[0].startsWith("UpperArm");
+    }
+
+    static void flinch(float k) {
+        flinchK = clamp(k, 0f, 1f);
+        flinchT = 0f;
+    }
+
+    private static float sway(boolean pitch) {
+        float t = clock;
+        float a = pitch ? (float) (Math.sin(t * 2 * Math.PI * 0.29) * 0.6 + Math.sin(t * 2 * Math.PI * 0.11 + 2.1) * 0.4) : (float) (Math.sin(t * 2 * Math.PI * 0.23 + 0.7) * 0.6 + Math.sin(t * 2 * Math.PI * 0.07 + 1.3) * 0.4);
+        float out = a * SWAY;
+        if (pitch) {
+            out += (float) Math.sin(t * 2 * Math.PI * 0.25) * BREATH;
+            float f = flinchT < 1f ? (float) Math.sin(Math.PI * flinchT) * (1f - flinchT) : 0f;
+            out += f * FLINCH * flinchK * 2f;
+        }
+        return out;
     }
 
     static void surface(float lx, float ly, float lift, float[] out) {
@@ -370,9 +431,14 @@ public final class Pose {
     }
 
     private static void hold(AnimationPlayer ap, float dt, float w, float[] fwd, float[] right, float[] eye) {
-        boolean can = freeUpper >= 0 && toolWanted && framed;
+        boolean rest = freeUpper >= 0 && !toolWanted && framed && skinReady && !flat;
+        boolean can = freeUpper >= 0 && (toolWanted || rest) && framed;
         float[] hn = freeUpper >= 0 ? pos(models[freeHand]) : null;
-        if (can) {
+        if (can && rest) {
+            surface(0.3f, 0.85f, 0.03f * unit, toolAt);
+            float[] sh = pos(models[freeUpper]), el = pos(models[freeFore]);
+            can = Reach.reaches(sh, Reach.dist(sh, el) + Reach.dist(el, hn), toolAt);
+        } else if (can) {
             surface(clamp(toolX, -0.3f, 1.3f), clamp(toolY, -0.3f, 1.3f), K[20] * unit, toolAt);
             float[] sh = pos(models[freeUpper]), el = pos(models[freeFore]);
             float[] back = Reach.aside(sub(sh, toolAt), sub(eye, toolAt), frameX);
@@ -533,21 +599,58 @@ public final class Pose {
 
     private static void raise(AnimationPlayer ap, String[] s, float[] eye, float[] fwd, float[] right, float arm, float w) {
         float side = "L".equals(s[2]) ? 1f : -1f;
-        float[] goal = { eye[0] + fwd[0] * 0.7f * arm, eye[1] - 0.42f * arm, eye[2] + fwd[2] * 0.7f * arm };
+        float[] goal = { eye[0] + fwd[0] * 0.6f * arm, eye[1] - 0.34f * arm, eye[2] + fwd[2] * 0.6f * arm };
         String part = s[0];
-        if (part.startsWith("UpperArm")) {
+        boolean upperArm = part.startsWith("UpperArm");
+        if (upperArm) {
             goal = new float[] { eye[0] + fwd[0] * 0.4f * arm, eye[1] - 0.62f * arm, eye[2] + fwd[2] * 0.4f * arm };
             add(goal, right, side * 0.3f * arm);
         } else {
-            add(goal, right, side * 0.08f * arm);
+            add(goal, right, side * 0.04f * arm);
         }
         float[] h = pos(models[hand]);
         for (int i = 0; i < 3; i++) goal[i] = h[i] + (goal[i] - h[i]) * w;
         float[] pole = { -right[0] * side * 0.8f - fwd[0] * 0.2f, -1f, -right[2] * side * 0.8f - fwd[2] * 0.2f };
         Reach.arm(models, upperSet, foreSet, upper, fore, hand, goal, pole);
+        if (!upperArm) roll(eye, w);
         local(ap, upper);
         local(ap, fore);
         if (prop >= 0) local(ap, prop);
+    }
+
+    private static void roll(float[] eye, float w) {
+        if (!flatKnown || models[boneA] == null) return;
+        float[] el = pos(models[fore]), hn = pos(models[hand]);
+        float[] axis = sub(hn, el);
+        if (!Reach.normalize(axis)) return;
+        Matrix4f m = models[boneA];
+        float[] face = { m.m00 * flatLocal[0] + m.m01 * flatLocal[1] + m.m02 * flatLocal[2], m.m10 * flatLocal[0] + m.m11 * flatLocal[1] + m.m12 * flatLocal[2], m.m20 * flatLocal[0] + m.m21 * flatLocal[1] + m.m22 * flatLocal[2] };
+        float[] mid = { (el[0] + hn[0]) / 2f, (el[1] + hn[1]) / 2f, (el[2] + hn[2]) / 2f };
+        float[] look = sub(eye, mid);
+        float fa = dot(face, axis), la = dot(look, axis);
+        for (int i = 0; i < 3; i++) {
+            face[i] -= axis[i] * fa;
+            look[i] -= axis[i] * la;
+        }
+        if (!Reach.normalize(face) || !Reach.normalize(look)) return;
+        if (dot(face, look) < 0f) scale(face, -1f);
+        float angle = (float) Math.acos(clamp(dot(face, look), -1f, 1f));
+        float sign = dot(Reach.cross(face, look), axis) >= 0f ? 1f : -1f;
+        float a = Math.min(angle, MAX_ROLL) * w;
+        if (a < 1e-3f) return;
+        float best = -2f, pick = 0f;
+        for (float t : new float[] { a * sign, -a * sign }) {
+            Reach.about(axis, el, t, spin);
+            Matrix4f.mul(m, spin, spun);
+            float[] f2 = { spun.m00 * flatLocal[0] + spun.m01 * flatLocal[1] + spun.m02 * flatLocal[2], spun.m10 * flatLocal[0] + spun.m11 * flatLocal[1] + spun.m12 * flatLocal[2], spun.m20 * flatLocal[0] + spun.m21 * flatLocal[1] + spun.m22 * flatLocal[2] };
+            float d = Math.abs(dot(f2, look));
+            if (d > best) {
+                best = d;
+                pick = t;
+            }
+        }
+        Reach.about(axis, el, pick, spin);
+        for (int i : foreSet) Matrix4f.mul(models[i], spin, models[i]);
     }
 
     private static void ease(float dt, float to) throws ReflectiveOperationException {
@@ -557,8 +660,9 @@ public final class Pose {
 
     private static void look(IsoPlayer p, float dt, float want, float w) throws ReflectiveOperationException {
         float now = lookPitch.getFloat(null);
-        lookPitch.setFloat(null, now + (want - now) * Math.min(1f, dt * LOOK_RATE) * w);
-        lookYaw.setFloat(null, p.getDirectionAngleRadians());
+        float goal = want + sway(true) * w;
+        lookPitch.setFloat(null, now + (goal - now) * Math.min(1f, dt * LOOK_RATE) * w);
+        lookYaw.setFloat(null, p.getDirectionAngleRadians() + sway(false) * w);
     }
 
     private static float[] point(float[] at) throws ReflectiveOperationException {

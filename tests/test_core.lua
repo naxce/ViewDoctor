@@ -418,4 +418,40 @@ queue[#queue]:start()
 assert(posed.left == true and posed.right == false, "a cut right hand is not offered")
 package.loaded["TOC/Controllers/DataController"] = nil
 
+local clockMs = 0
+getTimestampMs = function() return clockMs end
+local events = {}
+player.sitting = false
+function player:reportEvent(e) table.insert(events, e) end
+function player:isSitOnGround() return self.sitting end
+function player:getVehicle() return nil end
+local function legBandage(part)
+    local cls = { Type = "ISApplyBandage" }
+    cls.__index = cls
+    return setmetatable({ character = player, otherPlayer = player, bodyPart = player:getBodyDamage():getBodyPart(part), doIt = true, maxTime = 100 }, cls)
+end
+local G = VD_GateAction
+local leg = G:new(player, legBandage("LowerLeg_L"), T.resolve(legBandage("LowerLeg_L")))
+assert(leg:waitToStart() == true and events[1] == "EventSitOnGround", "a leg wound in first person sits down first")
+assert(leg:waitToStart() == true and #events == 1, "it asks to sit only once")
+player.sitting = true
+assert(leg:waitToStart() == false, "seated, the treatment starts")
+player.sitting = false
+events = {}
+local slow = G:new(player, legBandage("Foot_R"), T.resolve(legBandage("Foot_R")))
+assert(slow:waitToStart() == true, "waiting to sit")
+clockMs = clockMs + 3100
+assert(slow:waitToStart() == false, "never seated after 3 s, it starts standing")
+events = {}
+local arm = G:new(player, legBandage("ForeArm_L"), T.resolve(legBandage("ForeArm_L")))
+assert(arm:waitToStart() == false and #events == 0, "arm wounds do not sit")
+SandboxVars.ViewDoctor.SitForLegs = false
+local off = G:new(player, legBandage("UpperLeg_L"), T.resolve(legBandage("UpperLeg_L")))
+assert(off:waitToStart() == false and #events == 0, "the sandbox option turns sitting off")
+SandboxVars.ViewDoctor.SitForLegs = nil
+posed.third = true
+local third = G:new(player, legBandage("UpperLeg_L"), T.resolve(legBandage("UpperLeg_L")))
+assert(third:waitToStart() == false and #events == 0, "outside first person nobody sits")
+posed.third = nil
+
 print("core ok")
