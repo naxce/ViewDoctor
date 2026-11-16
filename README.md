@@ -23,6 +23,7 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 - **Stitching:** pull the thread through each dot across the wound. Stray off the line or rush it and the thread tears.
 - **Removing stitches:** snip each knot right when the closing ring meets it.
 - **Bandages and splints:** wrap each pass across the limb at a steady pace. Taking one off is the same, the other way round.
+- **Neck bandage:** press on the wound until the ring fills (the bleeding stops while you press), then a short wrap.
 - **Disinfecting, cleaning burns, poultices:** rub away the dirt before it creeps back, slowly over the open wound.
 - **Glass:** grab each shard and pull it out slowly along its line.
 - **Bullets:** hold the probe still until you find the bullet, then pull.
@@ -30,13 +31,17 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 
 ## How it plays
 
-- In first person the wound, stitches, bandage wraps, shards, dirt and the tool in your free hand are 3D models on the limb. They move with it and hide behind your hands.
+- In first person the wound, stitches, bandage wraps, shards, dirt and the tool in your free hand are 3D models on the limb. They sit on your character's actual skin, read from the body model, and move with it.
+- The limb comes up close and turns its flat side to you. The view drifts a little and moves with your breathing.
+- For a thigh, shin or foot your character sits on the ground and pulls the leg up first. A sandbox option keeps them standing.
+- Screen effects: the edges darken so your eyes stay on the limb, pain throbs at the edges, heavy bleeding turns the view pale, a bite closes your sight in for a moment, splinting a break flashes, and a mistake makes you flinch.
 - In isometric view, in a car, and for the head, neck, chest and groin, the game is drawn on a flat limb at the centre of the screen.
 - Your character takes off clothing that covers the wound first and puts it back on when you are done or when you stop. A sandbox option turns this off.
 - Your hand shakes. Pain, panic, being drunk, exhausted, cold or tired make it worse. First Aid skill steadies it and makes the targets bigger.
 - Clean work heals faster, stops bleeding and rarely infects. Sloppy work heals slower, can keep bleeding, often infects, and can leave glass or a bullet behind.
 - Botch it and the treatment fails: more pain, and the wound can start bleeding again.
 - Right-click or Esc stops at any time with no penalty.
+- Controllers work: either stick moves the cursor, A is the mouse button, B stops.
 - Treating another player works too. You get the minigame, they get the result.
 
 ## Compatibility
@@ -67,6 +72,8 @@ Languages: English, Polski, Deutsch, Français, Español, Português (BR), Ру�
 | `ViewDoctor.BotchPenalty` | Whether a botched treatment hurts |
 | `ViewDoctor.InstantOnServer` | Skips the server-side timer (trusts each player's game) |
 | `ViewDoctor.Undress` | Takes off clothing over the treated part |
+| `ViewDoctor.Effects` | Strength of the screen effects, 0 turns them off |
+| `ViewDoctor.SitForLegs` | Sits down before treating a leg in first person |
 
 ## Repository layout
 
@@ -92,7 +99,7 @@ The Java part (poses, 3D props, cursor casting) runs through ZombieBuddy.
 ./build.sh
 ```
 
-Needs JDK 17 or newer and OpenSSL. `GAME` points to the `projectzomboid` folder of your install and `ZB` to `ZombieBuddy.jar`. The script signs the jar for ZombieBuddy with `KEY` and `STEAMID`. If you publish your own build, sign it with your own key and Steam ID.
+Needs JDK 25 (the game's classes are Java 25) and OpenSSL. `GAME` points to the `projectzomboid` folder of your install and `ZB` to `ZombieBuddy.jar`. The script signs the jar for ZombieBuddy with `KEY` and `STEAMID`. If you publish your own build, sign it with your own key and Steam ID.
 
 ## Tests
 
@@ -100,7 +107,7 @@ Needs JDK 17 or newer and OpenSSL. `GAME` points to the `projectzomboid` folder 
 for t in tests/test_*.lua; do lua5.1 "$t" Contents/mods/ViewDoctor/42/media/lua; done
 ```
 
-`build.sh` also runs `tests/ReachTest.java` against the built classes.
+`build.sh` also runs `tests/ReachTest.java` and `tests/SkinTest.java` (reads the game's body meshes) against the built classes.
 
 ## Feedback
 
