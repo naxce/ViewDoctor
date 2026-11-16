@@ -195,13 +195,45 @@ function Panel:tremor(t)
         a * (math.sin(t * 8.1 + 0.7) * 0.6 + math.sin(t * 11.3 + 2.1) * 0.4)
 end
 
+function Panel:aim()
+    if self.joy then return self.padX, self.padY end
+    return getMouseX(), getMouseY()
+end
+
+local function stick(id)
+    local x = (getJoypadAimingAxisX(id) or 0) + (getJoypadMovementAxisX(id) or 0)
+    local y = (getJoypadAimingAxisY(id) or 0) + (getJoypadMovementAxisY(id) or 0)
+    x, y = clamp(x, -1, 1), clamp(y, -1, 1)
+    local l = math.sqrt(x * x + y * y)
+    if l < 0.2 then return 0, 0 end
+    local k = (l - 0.2) / 0.8 / l
+    return x * k, y * k
+end
+
+function Panel:pollPad(dt)
+    local id = self.joy
+    local x, y = stick(id)
+    local speed = self.height * 0.55
+    self.padX = clamp(self.padX + x * speed * dt, 0, self.width)
+    self.padY = clamp(self.padY + y * speed * dt, 0, self.height)
+    if isJoypadPressed(id, Joypad.BButton) then
+        self:finish(true)
+        return
+    end
+    local a = isJoypadPressed(id, Joypad.AButton) == true
+    if a and not self.padA then self:onMouseDown() end
+    if not a and self.padA then self:onMouseUp() end
+    self.padA = a
+end
+
 function Panel:refreshTip()
     local mx, my
+    local px, py = self:aim()
     if self.props then
-        posed("cursor", getMouseX(), getMouseY())
+        posed("cursor", px, py)
         mx, my = pose("lx"), pose("ly")
     end
-    if not (mx and my) then mx, my = self:toLocal(getMouseX(), getMouseY()) end
+    if not (mx and my) then mx, my = self:toLocal(px, py) end
     local ox, oy = self:tremor(self.clock)
     local x, y = mx + ox, my + oy
     local dx, dy = x - (self.tipX or x), y - (self.tipY or y)
@@ -286,6 +318,10 @@ function Panel:step()
     self:place(dt)
     if self.closed or (isGamePaused and isGamePaused()) then return end
     self.clock = self.clock + dt
+    if self.joy then
+        self:pollPad(dt)
+        if self.closed then return end
+    end
     self:refreshTip()
     local g = self.game
     if g.done then return end
@@ -346,6 +382,7 @@ end
 
 function Panel:finish(cancelled)
     if self.closed then return end
+    if self.joy and setJoypadFocus then setJoypadFocus(0, nil) end
     local quality = G.quality(self.game)
     self:close()
     self.onDone(cancelled, quality, self.game)
@@ -838,7 +875,7 @@ function Panel:hud()
 end
 
 function Panel:pointer()
-    local x, y = getMouseX(), getMouseY()
+    local x, y = self:aim()
     local g = self.game
     self:measure()
     guide[g.kind](self, g, x, y)
@@ -892,6 +929,12 @@ function Panel.open(args)
     o:setCapture(true)
     o:bringToTop()
     o:place(0)
+    if args.joypad then
+        o.joy = args.joypad
+        o.padX, o.padY = o.cx or o.width / 2, o.cy or o.height / 2
+        o.padA = false
+        if setJoypadFocus then setJoypadFocus(0, o) end
+    end
     Panel.instance = o
     return o
 end

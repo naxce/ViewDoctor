@@ -197,9 +197,11 @@ player.instant = true
 ISTimedActionQueue.add(stitch(true))
 assert(queue[1].Type == "ISStitch", "instant actions are left alone")
 player.instant = false
-JoypadState.players[1] = {}
+JoypadState.players[1] = { id = 3 }
 ISTimedActionQueue.add(stitch(true))
-assert(queue[2].Type == "ISStitch", "controller players are left alone")
+assert(queue[2].Type == "VD_GateAction", "controller players get the minigame too")
+table.remove(queue, 2)
+queue[2] = stitch(true)
 JoypadState.players[1] = nil
 SandboxVars.ViewDoctor.Enabled = false
 ISTimedActionQueue.add(stitch(true))

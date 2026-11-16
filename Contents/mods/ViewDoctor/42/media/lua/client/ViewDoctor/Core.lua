@@ -157,6 +157,7 @@ function VD_GateAction:start()
         game = info.game,
         opts = opts,
         tremor = T.tremor(self.character, oneHanded),
+        joypad = JoypadState and JoypadState.players[1] and JoypadState.players[1].id or nil,
         follow = follow,
         part = info.view,
         title = getText("IGUI_VD_Title_" .. info.effect) .. (partLabel ~= "" and (" - " .. partLabel) or ""),
@@ -271,7 +272,7 @@ function Core.gate(action)
     if not T.actions[action.Type] then return nil end
     local c = action.character
     if not instanceof(c, "IsoPlayer") or not c:isLocalPlayer() or c:getPlayerNum() ~= 0 then return nil end
-    if c:isTimedActionInstant() or JoypadState.players[1] then return nil end
+    if c:isTimedActionInstant() then return nil end
     local ok, info = pcall(T.resolve, action)
     if not ok or not info or not info.patient or not info.part then return nil end
     return info

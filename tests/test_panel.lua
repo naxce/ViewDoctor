@@ -215,5 +215,56 @@ for _, kind in ipairs(G.kinds) do
     ViewDoctorProps = nil
 end
 
+local pad = { axisX = 0, axisY = 0, a = false, b = false }
+local focus = "unset"
+Joypad = { AButton = 0, BButton = 1 }
+getJoypadAimingAxisX = function(id) assert(id == 7, "pad id") return pad.axisX end
+getJoypadAimingAxisY = function(id) return pad.axisY end
+getJoypadMovementAxisX = function() return 0 end
+getJoypadMovementAxisY = function() return 0 end
+isJoypadPressed = function(id, b) return b == Joypad.AButton and pad.a or b == Joypad.BButton and pad.b end
+setJoypadFocus = function(n, ui) focus = ui end
+local G = ViewDoctor.Games
+local pressed, released = 0, 0
+local realPress, realRelease = G.press, G.release
+G.press = function(...) pressed = pressed + 1 return realPress(...) end
+G.release = function(...) released = released + 1 return realRelease(...) end
+local cancelled
+local padPanel = ViewDoctor.Panel.open({ game = "wrap", opts = { diff = 0.5, limit = 600 }, follow = false, part = "ForeArm_L", title = "t", help = "h", joypad = 7, onDone = function(c) cancelled = c end })
+assert(focus == padPanel, "the panel takes the controller")
+mouseX, mouseY = 5, 5
+local x0, y0 = padPanel.padX, padPanel.padY
+assert(x0 and y0 and math.abs(x0 - W / 2) < W / 2 and math.abs(y0 - H / 2) < H / 2, "the controller cursor starts on screen")
+pad.axisX = 1
+now = now + 100
+padPanel:step()
+assert(padPanel.padX > x0 + H * 0.02, "the right stick moves the cursor")
+assert(math.abs(padPanel.padY - y0) < 1e-6, "no vertical drift")
+pad.axisX = 0.05
+local x1 = padPanel.padX
+now = now + 100
+padPanel:step()
+assert(padPanel.padX == x1, "a resting stick does not drift")
+pad.axisX = 1
+for _ = 1, 100 do now = now + 100 padPanel:step() end
+assert(padPanel.padX <= W, "the cursor stays on screen")
+pad.a = true
+now = now + 16
+padPanel:step()
+assert(pressed == 1 and padPanel.held, "A pressed is the mouse held")
+now = now + 16
+padPanel:step()
+assert(pressed == 1, "holding A presses once")
+pad.a = false
+now = now + 16
+padPanel:step()
+assert(released == 1 and not padPanel.held, "letting go of A releases")
+pad.b = true
+now = now + 16
+padPanel:step()
+assert(cancelled == true, "B stops the minigame")
+assert(focus == nil, "the controller is given back")
+G.press, G.release = realPress, realRelease
+
 assert(wrongCall == nil, wrongCall)
 print("panel ok")
