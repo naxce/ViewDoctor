@@ -18,3 +18,5 @@ printf 'ZBS\nSteamID64:%s\nSignature:%s\n' "$STEAMID" "$SIG" > "$JAR.zbs"
 CP="$OUT:$GAME/projectzomboid.jar"
 javac --release 17 -d "$OUT" -cp "$CP" "$HERE/tests/ReachTest.java"
 java -cp "$CP" ReachTest
+javac --release 17 -d "$OUT" -cp "$CP" "$HERE/tests/SkinTest.java"
+java -cp "$CP" SkinTest "$GAME/media/models_X/Skinned"
