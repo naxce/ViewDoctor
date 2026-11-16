@@ -225,6 +225,14 @@ assert(queue[3] == follow, "chaining after a gated action lands after its gate")
 local T = ViewDoctor.Treatments
 assert(T.list.glass.leftover == "glass" and T.list.glass.game == "extract", "registry holds glass")
 assert(T.resolve(stitch(false)).effect == "unstitch", "stitch removal resolves from the registry")
+local neckBandage = { Type = "ISApplyBandage", character = player, otherPlayer = player, bodyPart = player:getBodyDamage():getBodyPart("Neck"), doIt = true }
+local ni = T.resolve(neckBandage)
+assert(ni.game == "wrap" and ni.opts.press == true and ni.opts.passes == 2, "a neck bandage presses first, then a short wrap")
+assert(T.list.bandage.opts.press == nil, "the registry entry is not changed")
+local handBandage = { Type = "ISApplyBandage", character = player, otherPlayer = player, bodyPart = player:getBodyDamage():getBodyPart("Hand_L"), doIt = true }
+assert(T.resolve(handBandage).opts.press == nil, "other bandages do not press")
+neckBandage.doIt = false
+assert(T.resolve(neckBandage).opts.press == nil, "taking a neck bandage off does not press")
 local seen
 ViewDoctor.onResult(function(r) seen = r end)
 ViewDoctor.fireResult({ treatment = "stitch", quality = 0.9, grade = "Clean", botched = false })

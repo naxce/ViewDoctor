@@ -25,6 +25,7 @@
     "IGUI_VD_Help_snip": "Clique sur le nœud éclairé au moment où son anneau qui rétrécit se referme dessus.",
     "IGUI_VD_Help_wrap": "Appuie sur le repère et tire le bandage en travers du membre le long de la bande. Garde un rythme régulier.",
     "IGUI_VD_Help_wrap_off": "Appuie sur le repère et décolle le bandage le long de la bande. Lentement et régulièrement.",
+    "IGUI_VD_Help_wrap_press": "Appuie sur la plaie jusqu'à ce que l'anneau soit plein, le saignement s'arrête tant que tu appuies. Puis enroule le bandage le long de chaque bande.",
     "IGUI_VD_Help_scrub": "Maintiens le bouton et frotte chaque tache avant qu'elle ne revienne. Doucement sur la plaie ouverte.",
     "IGUI_VD_Help_extract": "Attrape le bout de chaque éclat et tire-le lentement le long de la ligne.",
     "IGUI_VD_Help_extract_bullet": "Garde la sonde immobile dans le cercle jusqu'à sentir la balle, puis tire-la lentement.",

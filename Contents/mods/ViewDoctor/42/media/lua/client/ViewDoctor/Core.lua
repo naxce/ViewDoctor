@@ -160,7 +160,7 @@ function VD_GateAction:start()
         follow = follow,
         part = info.view,
         title = getText("IGUI_VD_Title_" .. info.effect) .. (partLabel ~= "" and (" - " .. partLabel) or ""),
-        help = getText("IGUI_VD_Help_" .. info.game .. (info.opts.reverse and "_off" or "") .. (info.opts.bullet and "_bullet" or "")),
+        help = getText("IGUI_VD_Help_" .. info.game .. (info.opts.reverse and "_off" or "") .. (info.opts.bullet and "_bullet" or "") .. (info.opts.press and "_press" or "")),
         onDone = function(cancelled, quality, game) self:resolve(cancelled, quality, game) end,
     })
 end
@@ -168,6 +168,10 @@ end
 function VD_GateAction:update()
     if self.character ~= self.info.patient then self.character:faceThisObject(self.info.patient) end
     self.character:setMetabolicTarget(Metabolics.LightDomestic)
+    local game = self.panel and self.panel.game
+    if game and ViewDoctor.Games.pressing(game) and self.info.bodyPart and self.character == self.info.patient then
+        self.info.bodyPart:setBleeding(false)
+    end
     if self.panel and self.panel.closed and not self.finished then self:forceStop() end
 end
 

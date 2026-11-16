@@ -245,4 +245,30 @@ for _, kind in ipairs(G.kinds) do
     assert(G.progress(easy) == 0, kind .. ": nothing done yet")
 end
 
+local neck = G.new("wrap", { diff = 0.5, press = true, passes = 2 })
+assert(neck.total == 2, "neck wrap is two passes")
+assert(G.pressing(neck) == false, "nothing pressed yet")
+G.press(neck, 0.5, 0.5)
+assert(G.pressing(neck), "pressing on the wound")
+for _ = 1, 10 do G.tick(neck, 0.1) end
+assert(neck.phase == "press" and G.progress(neck) == 0, "one second of pressure is not enough")
+G.move(neck, 0.95, 0.95)
+assert(not G.pressing(neck), "sliding off the wound stops the pressure")
+G.tick(neck, 2)
+assert(neck.phase == "press", "time off the wound does not count")
+G.move(neck, 0.5, 0.52)
+for _ = 1, 20 do G.tick(neck, 0.1) end
+assert(neck.phase == nil and not neck.holding and not G.pressing(neck), "2.5 s of pressure moves on to the wrap")
+assert(neck.slips == 0, "letting go after pressure is not a slip")
+local lane = neck.lanes[1]
+G.press(neck, lane.x, lane.from)
+assert(neck.holding, "the wrap starts after the pressure")
+local missed = G.new("wrap", { diff = 0.5, press = true })
+G.press(missed, 0.05, 0.05)
+assert(not G.pressing(missed) and missed.misses == 1, "pressing off the wound is a miss")
+G.release(missed)
+assert(missed.slips == 0, "releasing during the press phase is not a slip")
+local plain = G.new("wrap", { diff = 0.5 })
+assert(plain.phase == nil and G.pressing(plain) == false, "other wraps have no press phase")
+
 print("games ok")

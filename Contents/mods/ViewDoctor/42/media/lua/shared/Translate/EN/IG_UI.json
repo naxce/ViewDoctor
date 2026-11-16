@@ -25,6 +25,7 @@
     "IGUI_VD_Help_snip": "Click the lit knot the moment its shrinking ring closes around it.",
     "IGUI_VD_Help_wrap": "Press on the marker and drag the bandage across the limb along the lane. Keep a steady pace.",
     "IGUI_VD_Help_wrap_off": "Press on the marker and peel the bandage off along the lane. Slow and steady.",
+    "IGUI_VD_Help_wrap_press": "Hold pressure on the wound until the ring fills, the bleeding stops while you press. Then wrap the bandage along each lane.",
     "IGUI_VD_Help_scrub": "Hold the button and rub away every dirty spot before it creeps back. Go slow over the open wound.",
     "IGUI_VD_Help_extract": "Grab the end of each shard and pull it out slowly along the line.",
     "IGUI_VD_Help_extract_bullet": "Hold the probe still in the circle until you feel the bullet, then pull it out slowly.",

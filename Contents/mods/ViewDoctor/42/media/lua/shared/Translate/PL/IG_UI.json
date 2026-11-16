@@ -25,6 +25,7 @@
     "IGUI_VD_Help_snip": "Kliknij podświetlony węzeł w chwili, gdy zmniejszający się pierścień go obejmie.",
     "IGUI_VD_Help_wrap": "Naciśnij znacznik i przeciągnij bandaż w poprzek kończyny wzdłuż pasa. Zachowaj równe tempo.",
     "IGUI_VD_Help_wrap_off": "Naciśnij znacznik i ściągaj bandaż wzdłuż pasa. Powoli i równo.",
+    "IGUI_VD_Help_wrap_press": "Uciskaj ranę, aż pierścień się zapełni, podczas ucisku krwawienie ustaje. Potem owiń bandaż wzdłuż każdego pasa.",
     "IGUI_VD_Help_scrub": "Przytrzymaj przycisk i zetrzyj każde zabrudzenie, zanim wróci. Powoli nad otwartą raną.",
     "IGUI_VD_Help_extract": "Chwyć koniec każdego odłamka i wyciągaj go powoli wzdłuż linii.",
     "IGUI_VD_Help_extract_bullet": "Trzymaj sondę nieruchomo w kółku, aż wyczujesz kulę, potem wyciągnij ją powoli.",

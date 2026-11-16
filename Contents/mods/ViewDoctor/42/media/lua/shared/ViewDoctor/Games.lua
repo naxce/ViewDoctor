@@ -189,9 +189,25 @@ setup.wrap = function(g)
     g.minSpeed = 0.18
     g.maxSpeed = (g.opts.reverse and 1.0 or 1.5) - 0.45 * g.diff
     g.lane, g.total, g.outside, g.travel, g.slack, g.held = 1, n, 0, 0, 0, 0
+    if g.opts.press then
+        g.phase = "press"
+        g.pressNeed, g.pressHeld, g.pressing = 2.5, 0, false
+    end
+end
+
+local function onWound(g, x, y)
+    return dist(x, y, 0.5, 0.5, g.ky) <= g.radius * 2
 end
 
 press.wrap = function(g, x, y)
+    if g.phase == "press" then
+        if onWound(g, x, y) then
+            g.holding, g.pressing = true, true
+        else
+            g.misses = g.misses + 1
+        end
+        return
+    end
     local lane = g.lanes[g.lane]
     if dist(x, y, lane.x, lane.from, g.ky) <= g.radius then
         g.holding = true
@@ -204,6 +220,10 @@ end
 
 move.wrap = function(g, x, y)
     if not g.holding then return end
+    if g.phase == "press" then
+        g.pressing = onWound(g, x, y)
+        return
+    end
     local lane = g.lanes[g.lane]
     local step = dist(x, y, g.lx, g.ly, g.ky)
     g.lx, g.ly = x, y
@@ -219,11 +239,24 @@ move.wrap = function(g, x, y)
 end
 
 release.wrap = function(g)
+    if g.phase == "press" then
+        g.holding, g.pressing = false, false
+        return
+    end
     if g.holding then g.slips = g.slips + 1 end
     g.holding = false
 end
 
 tick.wrap = function(g, dt)
+    if g.phase == "press" then
+        if g.holding and g.pressing then
+            g.pressHeld = g.pressHeld + dt
+            if g.pressHeld >= g.pressNeed then
+                g.phase, g.holding, g.pressing = nil, false, false
+            end
+        end
+        return
+    end
     measure(g, dt)
     if not g.holding then return end
     g.grip = g.grip + dt
@@ -646,6 +679,10 @@ function Games.tick(g, dt)
         g.done = true
         g.timedOut = true
     end
+end
+
+function Games.pressing(g)
+    return g.phase == "press" and g.pressing == true
 end
 
 function Games.faults(g)

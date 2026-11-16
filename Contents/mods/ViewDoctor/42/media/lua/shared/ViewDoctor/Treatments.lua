@@ -88,8 +88,14 @@ function T.resolve(action)
     else
         part = nameOf(where)
     end
+    local opts = e.opts
+    if id == "bandage" and part == "Neck" then
+        opts = {}
+        for k, v in pairs(e.opts) do opts[k] = v end
+        opts.press, opts.passes = true, 2
+    end
     return {
-        effect = id, game = e.game, opts = e.opts, anim = e.anim, patient = patient, part = part, bodyPart = bodyPart,
+        effect = id, game = e.game, opts = opts, anim = e.anim, patient = patient, part = part, bodyPart = bodyPart,
         view = e.onStump and T.stumpOf(part) or part,
         ehr = action.Type == "EHR_StitchMinigameAction" or nil,
     }

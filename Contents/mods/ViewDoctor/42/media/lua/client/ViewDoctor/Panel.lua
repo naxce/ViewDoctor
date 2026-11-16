@@ -505,6 +505,15 @@ end
 draw.wrap = function(p, g)
     p:blob("dot", 0.5, 0.5, 0.13, 0.1, C.blood, 0.6)
     p:blob("dot", 0.5, 0.5, 0.1, 0.06, C.wound, 0.85)
+    if g.phase == "press" then
+        local x, y = p:P(0.5, 0.5)
+        local r = p:S(g.radius * 2, 0.5)
+        p:sprite("ring", x, y, r, g.pressing and C.green or C.gold, 0.9)
+        p:arc(x, y, r + 14, 5, C.green, 0.9, g.pressHeld / g.pressNeed)
+        local hx, hy = p:P(clamp(p.tipX, 0, 1), p.tipY)
+        p:sprite("glow", hx, hy, p:S(0.05, 0.5), g.pressing and C.green or C.gold, g.holding and 0.6 or 0.3)
+        return
+    end
     for i, lane in ipairs(g.lanes) do
         local wrapped = i < g.lane
         if g.opts.reverse then wrapped = not wrapped end
