@@ -41,3 +41,15 @@ option ViewDoctor.Undress
     type = boolean, default = true,
     page = ViewDoctor, translation = ViewDoctor_Undress,
 }
+
+option ViewDoctor.Effects
+{
+    type = double, min = 0, max = 1, default = 1,
+    page = ViewDoctor, translation = ViewDoctor_Effects,
+}
+
+option ViewDoctor.SitForLegs
+{
+    type = boolean, default = true,
+    page = ViewDoctor, translation = ViewDoctor_SitForLegs,
+}

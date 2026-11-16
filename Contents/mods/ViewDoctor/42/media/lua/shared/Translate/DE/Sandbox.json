@@ -14,6 +14,10 @@
     "Sandbox_ViewDoctor_InstantOnServer_tooltip": "Nur im Mehrspielermodus. Aus: Nach dem Minispiel läuft weiterhin die normale Behandlungszeit. An: Die Behandlung ist in dem Moment fertig, in dem das Minispiel endet. Riskant: Der Server vertraut dem Spiel jedes Spielers, ein veränderter Client könnte also Behandlungszeiten überspringen. Im Einzelspieler ist die Behandlung immer sofort fertig.",
     "Sandbox_ViewDoctor_Undress": "Behandelte Körperstelle freimachen",
     "Sandbox_ViewDoctor_Undress_tooltip": "Bevor du dich selbst behandelst, zieht deine Figur Kleidung aus, die die Wunde bedeckt, und zieht sie danach wieder an.",
+    "Sandbox_ViewDoctor_Effects": "Stärke der Bildschirmeffekte",
+    "Sandbox_ViewDoctor_Effects_tooltip": "Randschatten, der den Blick auf dem Körperteil hält, pochender Schmerz, Blässe, Tunnelblick bei einem Biss, ein Blitz beim Schienen eines Bruchs und ein Zucken, wenn etwas schiefgeht. 0 schaltet sie ab.",
+    "Sandbox_ViewDoctor_SitForLegs": "Bei Beinwunden hinsetzen",
+    "Sandbox_ViewDoctor_SitForLegs_tooltip": "In der Ego-Perspektive setzt sich deine Figur auf den Boden und zieht das Bein heran, bevor sie Oberschenkel, Schienbein oder Fuß behandelt. Aus: Sie steht und hebt den Fuß.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Leicht",
     "Sandbox_ViewDoctor_Difficulty_option2": "Normal",
     "Sandbox_ViewDoctor_Difficulty_option3": "Schwer"

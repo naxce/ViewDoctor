@@ -14,6 +14,10 @@
     "Sandbox_ViewDoctor_InstantOnServer_tooltip": "Solo multijugador. Desactivado: tras el minijuego sigue transcurriendo el tiempo normal del tratamiento. Activado: el tratamiento termina en el momento en que termina el minijuego. Arriesgado: el servidor confía en el juego de cada jugador, así que un cliente modificado podría saltarse los tiempos de tratamiento. En un jugador siempre es instantáneo.",
     "Sandbox_ViewDoctor_Undress": "Desvestir la zona tratada",
     "Sandbox_ViewDoctor_Undress_tooltip": "Antes de tratarte, tu personaje se quita la ropa que cubre la herida y se la vuelve a poner después.",
+    "Sandbox_ViewDoctor_Effects": "Intensidad de los efectos de pantalla",
+    "Sandbox_ViewDoctor_Effects_tooltip": "Sombra en los bordes que mantiene la vista en la extremidad, dolor que late, palidez, visión de túnel ante un mordisco, un destello al entablillar una fractura y un respingo cuando algo sale mal. 0 los desactiva.",
+    "Sandbox_ViewDoctor_SitForLegs": "Sentarse para heridas en las piernas",
+    "Sandbox_ViewDoctor_SitForLegs_tooltip": "En primera persona tu personaje se sienta en el suelo y recoge la pierna antes de tratar un muslo, una espinilla o un pie. Desactivado: se queda de pie y levanta el pie.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Fácil",
     "Sandbox_ViewDoctor_Difficulty_option2": "Normal",
     "Sandbox_ViewDoctor_Difficulty_option3": "Difícil"

@@ -14,6 +14,10 @@
     "Sandbox_ViewDoctor_InstantOnServer_tooltip": "Multijoueur uniquement. Désactivé : après le mini-jeu, la durée normale du soin s'écoule encore. Activé : le soin se termine au moment où le mini-jeu se termine. Risqué : le serveur fait confiance au jeu de chaque joueur, un client modifié pourrait donc sauter les durées de soin. En solo, le soin est toujours instantané.",
     "Sandbox_ViewDoctor_Undress": "Découvrir la zone soignée",
     "Sandbox_ViewDoctor_Undress_tooltip": "Avant de vous soigner, votre personnage retire les vêtements qui couvrent la blessure et les remet ensuite.",
+    "Sandbox_ViewDoctor_Effects": "Intensité des effets d'écran",
+    "Sandbox_ViewDoctor_Effects_tooltip": "Ombre sur les bords qui garde le regard sur le membre, douleur qui pulse, pâleur, vision en tunnel devant une morsure, un flash en posant une attelle sur une fracture et un sursaut quand quelque chose rate. 0 les désactive.",
+    "Sandbox_ViewDoctor_SitForLegs": "S'asseoir pour les blessures aux jambes",
+    "Sandbox_ViewDoctor_SitForLegs_tooltip": "En vue à la première personne, ton personnage s'assoit par terre et ramène la jambe avant de soigner une cuisse, un tibia ou un pied. Désactivé : il reste debout et lève le pied.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Facile",
     "Sandbox_ViewDoctor_Difficulty_option2": "Normal",
     "Sandbox_ViewDoctor_Difficulty_option3": "Difficile"

@@ -125,6 +125,13 @@ function VD_GateAction:waitToStart()
     return false
 end
 
+local function ask(obj, method)
+    if not obj then return nil end
+    local ok, v = pcall(function() return obj[method](obj) end)
+    if ok then return v end
+    return nil
+end
+
 function VD_GateAction:start()
     local info, patient = self.info, self.info.patient
     local follow = false
@@ -158,6 +165,10 @@ function VD_GateAction:start()
         opts = opts,
         tremor = T.tremor(self.character, oneHanded),
         joypad = JoypadState and JoypadState.players[1] and JoypadState.players[1].id or nil,
+        effects = (SandboxVars.ViewDoctor or {}).Effects or 1,
+        mood = function() return T.mood(self.character) end,
+        tunnel = ask(info.bodyPart, "bitten") == true,
+        flash = info.effect == "splint" and (tonumber(ask(info.bodyPart, "getFractureTime")) or 0) > 0,
         follow = follow,
         part = info.view,
         title = getText("IGUI_VD_Title_" .. info.effect) .. (partLabel ~= "" and (" - " .. partLabel) or ""),

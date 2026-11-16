@@ -215,6 +215,42 @@ for _, kind in ipairs(G.kinds) do
     ViewDoctorProps = nil
 end
 
+local function fxOpen(strength, extra)
+    local args = { game = "wrap", opts = { diff = 0.5, limit = 600 }, follow = false, part = "ForeArm_L", title = "t", help = "h", onDone = function() end, effects = strength, mood = function() return { pain = 1, pale = 1 } end }
+    for k, v in pairs(extra or {}) do args[k] = v end
+    return Panel.open(args)
+end
+local fxPanel = fxOpen(1, { tunnel = true, flash = true })
+frame(fxPanel)
+assert(uses("vignette"), "pain, pallor and tunnel draw the edge wash")
+assert(uses("wash"), "a fracture flashes")
+for _, c in ipairs(calls) do assert(not covers(c), "effects never draw a grey square") end
+assert(fxPanel.tunnel > 0 and fxPanel.flash > 0, "tunnel and flash start on")
+for _ = 1, 200 do frame(fxPanel) end
+assert(fxPanel.tunnel == 0 and fxPanel.flash == 0, "tunnel and flash fade out")
+fxPanel:close()
+local calm = fxOpen(0, { tunnel = true, flash = true })
+frame(calm)
+assert(not uses("vignette") and not uses("wash"), "effects at 0 draw nothing")
+calm:close()
+local flinched
+ViewDoctorPose.flinch = function(k) flinched = k end
+local hurtPanel = fxOpen(1)
+frame(hurtPanel)
+hurtPanel:onMouseDown()
+frame(hurtPanel)
+assert(hurtPanel.game.misses == 1, "a press off the lane is a miss")
+assert(type(flinched) == "number" and flinched > 0, "a fault makes the camera flinch")
+hurtPanel:close()
+flinched = nil
+local still = fxOpen(0)
+frame(still)
+still:onMouseDown()
+frame(still)
+assert(flinched == nil, "no flinch with effects off")
+still:close()
+ViewDoctorPose.flinch = nil
+
 local pad = { axisX = 0, axisY = 0, a = false, b = false }
 local focus = "unset"
 Joypad = { AButton = 0, BButton = 1 }

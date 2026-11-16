@@ -318,6 +318,8 @@ function Panel:step()
     self:place(dt)
     if self.closed or (isGamePaused and isGamePaused()) then return end
     self.clock = self.clock + dt
+    self.tunnel = math.max(0, self.tunnel - dt / 1.2)
+    self.flash = math.max(0, self.flash - dt / 0.5)
     if self.joy then
         self:pollPad(dt)
         if self.closed then return end
@@ -333,6 +335,7 @@ function Panel:step()
     if faults > self.faults then
         self.faults = faults
         self.hurt = 1
+        if self.fx > 0 then posed("flinch", self.fx) end
         self.hurtX, self.hurtY = self.tipX, self.tipY
     end
     local progress = G.progress(g)
@@ -886,8 +889,36 @@ function Panel:pointer()
     self:hud()
 end
 
+local FOCUS = { 0.02, 0.02, 0.03 }
+local PALE = { 0.86, 0.88, 0.9 }
+
+function Panel:wash(name, c, a)
+    a = math.min(1, a) * self.fx
+    if a < 0.01 then return end
+    local t = tex(name)
+    if not t then return end
+    self:quad(t, 0, 0, self.width, 0, self.width, self.height, 0, self.height, c, a)
+end
+
+function Panel:effects()
+    if self.fx <= 0 then return end
+    local m = self.mood and self.mood() or nil
+    local pain = clamp(m and m.pain or 0, 0, 1)
+    local pale = clamp(m and m.pale or 0, 0, 1)
+    if self.props then self:wash("vignette", FOCUS, 0.4) end
+    local beat = 0.5 + 0.5 * math.sin(self.clock * math.pi * 2 * (1.1 + 0.9 * pain))
+    self:wash("vignette", C.blood, pain * (0.12 + 0.28 * beat * beat))
+    self:wash("vignette", PALE, pale * 0.45)
+    self:wash("wash", PALE, pale * 0.08)
+    self:wash("vignette", FOCUS, self.tunnel * 1.6)
+    self:wash("vignette", FOCUS, math.max(0, self.tunnel - 0.4) * 1.5)
+    self:wash("wash", C.soft, self.flash * 0.45)
+    self:wash("vignette", C.bad, self.hurt * 0.25)
+end
+
 function Panel:render()
     if self.closed or not self.placed then return end
+    self:effects()
     if self.props then return self:pointer() end
     local g = self.game
     draw[g.kind](self, g)
@@ -919,6 +950,10 @@ function Panel.open(args)
     o.tipX, o.tipY = 0.5, 0.5
     o.dirX, o.dirY = 1, 0
     o.faults, o.progress, o.hurt, o.spark = 0, 0, 0, 0
+    o.fx = clamp(tonumber(args.effects) or 0, 0, 1)
+    o.mood = args.mood
+    o.tunnel = args.tunnel and 1 or 0
+    o.flash = args.flash and 1 or 0
     o.cos, o.sin = 1, 0
     o.props = args.follow == true and props("open") == true
     o:initialise()

@@ -14,6 +14,10 @@
     "Sandbox_ViewDoctor_InstantOnServer_tooltip": "Multiplayer only. Off: after the minigame the normal treatment time still plays. On: the treatment finishes the moment the minigame does. Risky: the server trusts each player's game, so a modified client could skip treatment times. Single player is always instant.",
     "Sandbox_ViewDoctor_Undress": "Undress the Treated Part",
     "Sandbox_ViewDoctor_Undress_tooltip": "Before treating yourself, your character takes off clothing that covers the wound and puts it back on afterwards.",
+    "Sandbox_ViewDoctor_Effects": "Screen Effects Strength",
+    "Sandbox_ViewDoctor_Effects_tooltip": "Edge shading that keeps your eyes on the limb, pain throb, going pale, tunnel vision at a bite, a flash when splinting a break and a flinch when something goes wrong. 0 turns them off.",
+    "Sandbox_ViewDoctor_SitForLegs": "Sit Down for Leg Wounds",
+    "Sandbox_ViewDoctor_SitForLegs_tooltip": "In first person your character sits on the ground and pulls the leg up before treating a thigh, shin or foot. Off: they stand and raise the foot.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Easy",
     "Sandbox_ViewDoctor_Difficulty_option2": "Normal",
     "Sandbox_ViewDoctor_Difficulty_option3": "Hard"

@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MEDIA = os.path.join(HERE, "..", "Contents", "mods", "ViewDoctor", "42", "media")
 MODELS = os.path.join(MEDIA, "models_X", "ViewDoctor")
 TEXTURES = os.path.join(MEDIA, "textures", "ViewDoctor")
+UI = os.path.join(MEDIA, "ui", "ViewDoctor")
 
 HEAD = """xof 0303txt 0032
 template ColorRGBA {
@@ -415,6 +416,30 @@ def write_texture(name, pixel):
         f.write(data)
 
 
+def write_ui(name, size, alpha):
+    raw = b""
+    for y in range(size):
+        row = b"\x00"
+        for x in range(size):
+            u, v = (x + 0.5) / size * 2 - 1, (y + 0.5) / size * 2 - 1
+            row += bytes((255, 255, 255, max(0, min(255, int(round(alpha(u, v) * 255))))))
+        raw += row
+    data = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+    with open(os.path.join(UI, name + ".png"), "wb") as f:
+        f.write(data)
+
+
+def vignette(u, v):
+    d = math.sqrt(u * u * 0.8 + v * v)
+    t = max(0.0, min(1.0, (d - 0.45) / 0.75))
+    return t * t * (3 - 2 * t)
+
+
+def wash(u, v):
+    d = max(abs(u), abs(v))
+    return 1.0 - max(0.0, (d - 0.9) / 0.1) * 0.5
+
+
 def numbers(block):
     return [float(v) for v in block.replace(",", ";").split(";") if v.strip()]
 
@@ -456,6 +481,8 @@ def main():
         write_model(name, build())
     for name, pixel in TEXTURE_LIST.items():
         write_texture(name, pixel)
+    write_ui("vignette", 128, vignette)
+    write_ui("wash", 16, wash)
 
 
 main()

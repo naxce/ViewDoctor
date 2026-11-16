@@ -148,6 +148,18 @@ end
 local SHAKY = { "PAIN", "PANIC", "DRUNK", "ENDURANCE", "HYPOTHERMIA", "TIRED" }
 local WEIGHT = { PAIN = 1, PANIC = 1.2, DRUNK = 1.5, ENDURANCE = 0.5, HYPOTHERMIA = 0.8, TIRED = 0.3 }
 
+function T.mood(person)
+    local moodles = person and person:getMoodles()
+    if not moodles then return { pain = 0, pale = 0 } end
+    local function level(name)
+        local mt = MoodleType[name]
+        if not mt then return 0 end
+        local ok, v = pcall(function() return moodles:getMoodleLevel(mt) end)
+        return ok and tonumber(v) or 0
+    end
+    return { pain = level("PAIN") / 4, pale = level("BLEEDING") / 4 }
+end
+
 function T.tremor(doctor, oneHanded)
     local moodles = doctor:getMoodles()
     local shake = 0

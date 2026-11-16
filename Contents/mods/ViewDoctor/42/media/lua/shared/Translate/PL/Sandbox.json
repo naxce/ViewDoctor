@@ -14,6 +14,10 @@
     "Sandbox_ViewDoctor_InstantOnServer_tooltip": "Tylko w trybie wieloosobowym. Wyłączone: po minigrze nadal trwa zwykły czas leczenia. Włączone: leczenie kończy się w chwili, gdy kończy się minigra. Ryzykowne: serwer ufa grze każdego gracza, więc zmodyfikowany klient mógłby pomijać czas leczenia. W grze jednoosobowej leczenie jest zawsze natychmiastowe.",
     "Sandbox_ViewDoctor_Undress": "Rozbieraj leczoną część ciała",
     "Sandbox_ViewDoctor_Undress_tooltip": "Przed leczeniem samego siebie postać zdejmuje ubranie zakrywające ranę, a po zabiegu zakłada je z powrotem.",
+    "Sandbox_ViewDoctor_Effects": "Siła efektów ekranu",
+    "Sandbox_ViewDoctor_Effects_tooltip": "Cień na krawędziach, który trzyma wzrok na kończynie, pulsujący ból, bladość, widzenie tunelowe przy ugryzieniu, błysk przy usztywnianiu złamania i wzdrygnięcie, gdy coś pójdzie nie tak. 0 je wyłącza.",
+    "Sandbox_ViewDoctor_SitForLegs": "Siadaj przy ranach nóg",
+    "Sandbox_ViewDoctor_SitForLegs_tooltip": "W widoku pierwszoosobowym postać siada na ziemi i podciąga nogę przed opatrzeniem uda, goleni lub stopy. Wyłączone: stoi i unosi stopę.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Łatwy",
     "Sandbox_ViewDoctor_Difficulty_option2": "Normalny",
     "Sandbox_ViewDoctor_Difficulty_option3": "Trudny"
