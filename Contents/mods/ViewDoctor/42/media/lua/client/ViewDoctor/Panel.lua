@@ -65,6 +65,10 @@ local function posed(name, ...)
     return bridge(ViewDoctorPose, name, ...)
 end
 
+local function skinArc(lx, a, b)
+    return posed("arc", lx, a, b)
+end
+
 function Panel:quad(t, x1, y1, x2, y2, x3, y3, x4, y4, c, a)
     self.javaObject:DrawTexture(t, x1, y1, x2, y2, x3, y3, x4, y4, c[1], c[2], c[3], a)
 end
@@ -366,7 +370,7 @@ function Panel:watch()
 end
 
 function Panel:stage()
-    local built, list, tool = pcall(Scene.build, self.game, self.tipX, self.tipY)
+    local built, list, tool = pcall(Scene.build, self.game, self.tipX, self.tipY, skinArc)
     if not built then return self:flatten() end
     local ok, shown = pcall(Scene.sync, list, tool, self.shown)
     if not ok then return self:flatten() end

@@ -81,15 +81,45 @@ g = G.new("extract", { diff = 0.5, bullet = true })
 local b = Scene.build(g, 0.5, 0.5)
 assert(count(b, "VD_Hole") == 1 and count(b, "VD_Bullet") == 1, "a bullet sits in its hole")
 
+local function stub(perimeter)
+    return function(lx, a, b) return math.abs(b - a) * 2.4 * perimeter end
+end
+local WRAP = "VD_Strip@VD_Wrap"
+
 g = G.new("wrap", { diff = 1, passes = 6 })
 g.lane = 7
-local wrapped = Scene.build(g, 0.5, 0.5)
+local wrapped = Scene.build(g, 0.5, 0.5, stub(0.04))
 sane(wrapped, "wrap done")
-assert(count(wrapped, "VD_Wrap") == 36, "six lanes of six pieces")
+assert(count(wrapped, "VD_Wrap") == 0 and count(wrapped, WRAP) > 0, "wrap pieces are strips")
+local per = count(wrapped, WRAP) / 6
+assert(per == math.floor(per) and per >= 2, "every lane has the same number of pieces, got " .. per)
+local width = 0.6 * g.ky * g.len / 2.4
+for _, p in ipairs(wrapped) do
+    if p.model == WRAP then
+        local want = Scene.OVERLAP * 0.6 / per * 2.4 * 0.04
+        assert(math.abs(p.scale - want) < 1e-6, "wrap pieces follow skin length: " .. p.scale .. " want " .. want)
+        assert(math.abs(Scene.STRIP * p.scale / Scene.OVERLAP - width) < 0.5 * width, "strip width close to the bandage width")
+    end
+end
+
+g = G.new("wrap", { diff = 1, passes = 6 })
+g.lane = 7
+local thick = Scene.build(g, 0.5, 0.5, stub(0.2))
+sane(thick, "thick wrap")
+for _, p in ipairs(thick) do
+    if p.model == WRAP then assert(p.id < 90, "wrap fits the slots, got id " .. p.id) end
+end
+local again = Scene.build(g, 0.5, 0.5, stub(0.21))
+assert(#again == #thick, "piece count stays put while the limb breathes")
+
 g = G.new("wrap", { diff = 1, passes = 3, reverse = true })
-assert(count(Scene.build(g, 0.5, 0.5), "VD_Wrap") == 18, "removing starts fully wrapped")
+local full = count(Scene.build(g, 0.5, 0.5, stub(0.04)), WRAP)
+assert(full > 0 and full % 3 == 0, "removing starts fully wrapped")
 g.lane = 4
-assert(count(Scene.build(g, 0.5, 0.5), "VD_Wrap") == 0, "and ends bare")
+assert(count(Scene.build(g, 0.5, 0.5, stub(0.04)), WRAP) == 0, "and ends bare")
+g = G.new("wrap", { diff = 1, passes = 3 })
+g.lane = 4
+assert(count(Scene.build(g, 0.5, 0.5), WRAP) > 0, "the cylinder arc works without the skin")
 g = G.new("wrap", { diff = 1, passes = 3, board = true })
 local splint, splintTool = Scene.build(g, 0.5, 0.5)
 assert(count(splint, "VD_Board") == 2 and splintTool == nil, "a splint has two boards and no cursor tool")
@@ -102,9 +132,10 @@ g = G.new("scrub", { diff = 0.5, gentle = true })
 assert(count(Scene.build(g, 0.5, 0.5), "VD_Patch@VD_Burn") > 0, "burns use the burn texture")
 
 g = G.new("saw", { diff = 0.5 })
-local shallow = count(Scene.build(g, 0.5, 0.5), "VD_Cut")
+local shallow = count(Scene.build(g, 0.5, 0.5, stub(0.04)), "VD_Slit@VD_Cut")
+assert(shallow > 0 and count(Scene.build(g, 0.5, 0.5, stub(0.04)), "VD_Cut") == 0, "saw pieces are strips")
 g.strokes = g.need
-assert(count(Scene.build(g, 0.5, 0.5), "VD_Cut") > shallow, "the cut grows with the strokes")
+assert(count(Scene.build(g, 0.5, 0.5, stub(0.04)), "VD_Slit@VD_Cut") > shallow, "the cut grows with the strokes")
 
 local sets, drops, tools = 0, 0, 0
 local api = {

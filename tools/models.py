@@ -261,6 +261,13 @@ def band(half, arc, lift, segments=4):
     return m
 
 
+def strip(aspect):
+    m = Mesh()
+    h = aspect / 2
+    m.quad((-h, 0.0, -0.5), (-h, 0.0, 0.5), (h, 0.0, 0.5), (h, 0.0, -0.5), True)
+    return m
+
+
 def patch():
     m = Mesh()
     rim = []
@@ -338,6 +345,8 @@ MODELS_LIST = {
     "VD_Hole": hole,
     "VD_Wrap": lambda: band(0.3, 0.46, 0.05),
     "VD_Cut": lambda: band(0.06, 0.46, 0.03),
+    "VD_Strip": lambda: strip(3.0),
+    "VD_Slit": lambda: strip(0.5),
     "VD_Patch": patch,
     "VD_Board": board,
     "VD_Swab": swab,
@@ -355,6 +364,8 @@ TEXTURE_LIST = {
     "VD_Hole": radial((24, 2, 3), (120, 20, 18), 0.2, 8),
     "VD_Wrap": stripes((238, 234, 222), (212, 206, 190), 9),
     "VD_Cut": radial((70, 4, 6), (130, 16, 14), 0.25, 10),
+    "VD_Strip": stripes((238, 234, 222), (212, 206, 190), 9),
+    "VD_Slit": radial((70, 4, 6), (130, 16, 14), 0.25, 10),
     "VD_Patch": radial((80, 54, 26), (104, 74, 38), 0.35, 11),
     "VD_Burn": radial((70, 30, 24), (150, 70, 52), 0.35, 12),
     "VD_Glow": radial((255, 226, 150), (240, 110, 30), 0.1, 13),

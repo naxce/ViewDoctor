@@ -8,6 +8,9 @@ ViewDoctor.Scene = Scene
 
 Scene.TILT = 0.9
 Scene.PIECES = 6
+Scene.OVERLAP = 1.08
+Scene.STRIP = 3
+Scene.SLOTS = 89
 
 local TOOL = {
     connect = "SutureNeedleHolder",
@@ -45,6 +48,14 @@ end
 
 local function girth(g)
     return g.ky * g.len / 2.4
+end
+
+local function measure(g, arc)
+    return function(lx, a, b)
+        local d = arc and arc(lx, a, b)
+        if type(d) ~= "number" or d ~= d or d <= 0 then d = math.abs(b - a) * g.ky * g.len end
+        return d
+    end
 end
 
 local function idOf(g, item, first)
@@ -85,11 +96,16 @@ build.snip = function(g, list)
     end
 end
 
-build.wrap = function(g, list, tipX, tipY)
-    local n = Scene.PIECES
-    local r = girth(g)
+build.wrap = function(g, list, tipX, tipY, arc)
+    local width = 0.6 * girth(g)
+    local cap = math.max(2, math.min(15, math.floor(Scene.SLOTS / #g.lanes)))
     put(list, 95, "VD_Gash", 0.5, 0.5, 0, 0, 0, 0.3 * g.len / 0.1)
     for i, lane in ipairs(g.lanes) do
+        if not lane._vdN then
+            local whole = arc(lane.x, lane.from, lane.to)
+            lane._vdN = math.max(2, math.min(cap, math.floor(whole * Scene.STRIP / math.max(width, 1e-6) + 0.5)))
+        end
+        local n = lane._vdN
         local shown = 0
         if i < g.lane then
             shown = n
@@ -100,7 +116,9 @@ build.wrap = function(g, list, tipX, tipY)
             local on = k <= shown
             if g.opts.reverse then on = not on end
             if on then
-                put(list, (i - 1) * n + k - 1, "VD_Wrap", lane.x, lane.from + (lane.to - lane.from) * (k - 0.5) / n, 0, 0, 0, r)
+                local y0 = lane.from + (lane.to - lane.from) * (k - 1) / n
+                local y1 = lane.from + (lane.to - lane.from) * k / n
+                put(list, (i - 1) * cap + k - 1, "VD_Strip@VD_Wrap", lane.x, (y0 + y1) / 2, 0.002, 0, 0, Scene.OVERLAP * arc(lane.x, y0, y1))
             end
         end
     end
@@ -135,13 +153,13 @@ build.extract = function(g, list)
     end
 end
 
-build.saw = function(g, list)
+build.saw = function(g, list, tipX, tipY, arc)
     local n = Scene.PIECES
     local shown = math.max(1, math.ceil(n * clamp(g.strokes / g.need, 0, 1)))
-    local r = girth(g)
     for k = 1, n do
         if math.abs(k - (n + 1) / 2) < shown / 2 + 0.01 then
-            put(list, k - 1, "VD_Cut", 0.5, 0.2 + 0.6 * (k - 0.5) / n, 0, 0, 0, r)
+            local y0, y1 = 0.2 + 0.6 * (k - 1) / n, 0.2 + 0.6 * k / n
+            put(list, k - 1, "VD_Slit@VD_Cut", 0.5, (y0 + y1) / 2, 0.0005, 0, 0, Scene.OVERLAP * arc(0.5, y0, y1))
         end
     end
 end
@@ -163,10 +181,10 @@ build.inject = function(g, list)
     put(list, 10, "VD_Dot", g.tx, G.vein(g, g.tx), 0.002, 0, 0, g.radius * g.len / 0.004 * 0.6)
 end
 
-function Scene.build(g, tipX, tipY)
+function Scene.build(g, tipX, tipY, arc)
     g.len = g.len or 0.25
     local list = {}
-    build[g.kind](g, list, tipX, tipY)
+    build[g.kind](g, list, tipX, tipY, measure(g, arc))
     local tool
     if not g.opts.board then
         local model = TOOL[g.kind]
