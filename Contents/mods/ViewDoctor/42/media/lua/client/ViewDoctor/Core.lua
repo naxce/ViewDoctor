@@ -210,8 +210,7 @@ end
 function VD_GateAction:update()
     if self.character ~= self.info.patient then self.character:faceThisObject(self.info.patient) end
     self.character:setMetabolicTarget(Metabolics.LightDomestic)
-    local game = self.panel and self.panel.game
-    if game and ViewDoctor.Games.pressing(game) and self.character == self.info.patient then
+    if self.panel and not self.panel.closed and self.character == self.info.patient then
         self:press()
     else
         self:unpress()
@@ -230,16 +229,17 @@ function VD_GateAction:forceCancel()
 end
 
 function VD_GateAction:press()
-    local part = self.info.bodyPart
-    if not part or self.heldBleed ~= nil then return end
-    self.heldBleed = part:getBleedingTime()
+    if self.heldBleed ~= nil then return end
+    local part = T.partOf(self.info.patient, self.info.view) or self.info.bodyPart
+    if not part then return end
+    self.heldPart, self.heldBleed = part, part:getBleedingTime()
     part:setBleedingTime(0)
 end
 
 function VD_GateAction:unpress()
-    local part, t = self.info.bodyPart, self.heldBleed
+    local part, t = self.heldPart, self.heldBleed
     if t == nil then return end
-    self.heldBleed = nil
+    self.heldPart, self.heldBleed = nil, nil
     if part and t > 0 and part:getBleedingTime() <= 0 then part:setBleedingTime(t) end
 end
 

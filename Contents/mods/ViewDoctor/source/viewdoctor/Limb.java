@@ -376,19 +376,31 @@ public final class Limb {
 
     public boolean pick(float[] from, float[] dir, float[] out) {
         if (!sliced) return false;
-        float best = nearest(from, dir);
-        if (best < 0f) return false;
+        float any = nearest(from, dir, false);
+        if (any < 0f) return false;
+        float own = nearest(from, dir, true);
+        float offAny = map(from, dir, any, out);
+        if (own < 0f || own - any < 1e-4f || offAny >= 0f && offAny <= 0.004f) return offAny >= 0f;
+        float lx = out[0], ly = out[1];
+        float offOwn = map(from, dir, own, out);
+        if (offOwn >= 0f && (offAny < 0f || offOwn < offAny)) return true;
+        out[0] = lx;
+        out[1] = ly;
+        return offAny >= 0f;
+    }
+
+    private float map(float[] from, float[] dir, float best, float[] out) {
         float hx = from[0] + dir[0] * best - a[0], hy = from[1] + dir[1] * best - a[1], hz = from[2] + dir[2] * best - a[2];
         float axial = hx * x[0] + hy * x[1] + hz * x[2];
         float lx = axial / len;
-        if (lx < 0f || lx > 1f) return false;
+        if (lx < 0f || lx > 1f) return -1f;
         float rx = hx - x[0] * axial, ry = hy - x[1] * axial, rz = hz - x[2] * axial;
         double th = Math.atan2(rx * y[0] + ry * y[1] + rz * y[2], rx * z[0] + ry * z[1] + rz * z[2]);
         if (th < 0) th += 2 * Math.PI;
         float f = lx * (SLICES - 1);
         int s0 = Math.min(SLICES - 2, (int) f);
         float t = f - s0;
-        if (!ok[s0] || !ok[s0 + 1]) return false;
+        if (!ok[s0] || !ok[s0 + 1]) return -1f;
         float ly0 = lyAt(s0, th), ly1 = lyAt(s0 + 1, th);
         float ly = ly0 + (ly1 - ly0) * t;
         for (int it = 0; it < 6; it++) {
@@ -402,7 +414,9 @@ public final class Limb {
         }
         out[0] = lx;
         out[1] = ly;
-        return true;
+        if (!at(s0, ly, tmpP, tmpN) || !at(s0 + 1, ly, tmpP2, tmpN2)) return 1f;
+        float ex = tmpP[0] + (tmpP2[0] - tmpP[0]) * t - a[0] - hx, ey = tmpP[1] + (tmpP2[1] - tmpP[1]) * t - a[1] - hy, ez = tmpP[2] + (tmpP2[2] - tmpP[2]) * t - a[2] - hz;
+        return (float) Math.sqrt(ex * ex + ey * ey + ez * ez);
     }
 
     private double angle(int s0, float t, float ly) {
@@ -456,6 +470,39 @@ public final class Limb {
         return Math.abs(ly1 - ly0) * (span[s0] + (span[s0 + 1] - span[s0]) * t);
     }
 
+    public boolean visibleMid(float[] eye, float[] out) {
+        if (!sliced) return false;
+        double sc = 0, ss = 0;
+        for (float lx : new float[] { 0.3f, 0.5f, 0.7f }) {
+            int s = Math.round(lx * (SLICES - 1));
+            if (!ok[s] || !front(s, 0, eye)) continue;
+            int back = 0, fwd = 0;
+            while (back < RAYS / 2 && front(s, (RAYS - back - 1) % RAYS, eye)) back++;
+            while (fwd < RAYS / 2 && front(s, fwd + 1, eye)) fwd++;
+            if (back >= RAYS / 2 && fwd >= RAYS / 2) continue;
+            int base = s * (RAYS + 1);
+            float per = cum[base + RAYS];
+            float mid = (cum[base + fwd] + cum[base + RAYS - back] - per) / 2f;
+            if (mid < 0f) mid += per;
+            int r = 0;
+            while (r < RAYS - 1 && cum[base + r + 1] < mid) r++;
+            float seg = cum[base + r + 1] - cum[base + r];
+            double th = 2 * Math.PI * (r + (seg < 1e-9f ? 0f : (mid - cum[base + r]) / seg)) / RAYS;
+            sc += Math.cos(th);
+            ss += Math.sin(th);
+        }
+        if (sc * sc + ss * ss < 1e-6) return false;
+        double th = Math.atan2(ss, sc);
+        float c = (float) Math.cos(th), sn = (float) Math.sin(th);
+        for (int k = 0; k < 3; k++) out[k] = z[k] * c + y[k] * sn;
+        return true;
+    }
+
+    private boolean front(int s, int r, float[] eye) {
+        int at = (s * RAYS + r) * 3;
+        return hitN[at] * (eye[0] - hit[at]) + hitN[at + 1] * (eye[1] - hit[at + 1]) + hitN[at + 2] * (eye[2] - hit[at + 2]) > 0f;
+    }
+
     public float half(float lx, float[] side) {
         if (!sliced || lx < 0f || lx > 1f) return -1f;
         float f = lx * (SLICES - 1);
@@ -492,10 +539,11 @@ public final class Limb {
         return best;
     }
 
-    private float nearest(float[] from, float[] dir) {
+    private float nearest(float[] from, float[] dir, boolean own) {
         float best = Float.MAX_VALUE;
         int nt = tri.length / 3;
         for (int i = 0; i < nt; i++) {
+            if (own && !core[i]) continue;
             float tt = ray(from[0], from[1], from[2], dir[0], dir[1], dir[2], i);
             if (tt > 0f && tt < best) best = tt;
         }

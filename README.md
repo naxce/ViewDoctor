@@ -23,7 +23,7 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 - **Stitching:** pull the thread through each dot across the wound. Stray off the line or rush it and the thread tears.
 - **Removing stitches:** snip each knot right when the closing ring meets it.
 - **Bandages and splints:** wrap each pass across the limb at a steady pace. Taking one off is the same, the other way round.
-- **Neck bandage:** press on the wound until the ring fills (the bleeding stops while you press), then a short wrap.
+- **Neck bandage:** press on the wound until the ring fills, then a short wrap.
 - **Disinfecting, cleaning burns, poultices:** rub away the dirt before it creeps back, slowly over the open wound.
 - **Glass:** grab each shard and pull it out slowly along its line.
 - **Bullets:** hold the probe still until you find the bullet, then pull.
@@ -39,6 +39,7 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 - Your character takes off clothing that covers the wound first and puts it back on when you are done or when you stop. A sandbox option turns this off.
 - Your hand shakes. Pain, panic, being drunk, exhausted, cold or tired make it worse. First Aid skill steadies it and makes the targets bigger.
 - Clean work heals faster, stops bleeding and rarely infects. Sloppy work heals slower, can keep bleeding, often infects, and can leave glass or a bullet behind.
+- The wound you are working on does not bleed while its minigame is open: your hands are on it. Your other wounds keep bleeding.
 - Botch it and the treatment fails: more pain, and the wound can start bleeding again.
 - Right-click or Esc stops at any time with no penalty.
 - Controllers work: the right stick moves the cursor, A is the mouse button, B stops.
@@ -47,7 +48,7 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 ## Compatibility
 
 - **Extensive Health Rework Evolved:** replaces EHR's stitching minigame and passes your score to EHR. Transfusions, drawing blood, injections, IV and emergency shots are needle minigames.
-- **The Only Cure:** amputation is a sawing minigame, cauterizing is holding the hot metal still, and cleaning the stump is scrubbing. With a hand gone, every minigame is harder.
+- **The Only Cure** and **The Only Cure+ (Field Surgery)**: amputation is a sawing minigame, cauterizing is holding the hot metal still, and cleaning the stump is scrubbing. With a hand gone, every minigame is harder.
 - **Fancy Handwork / Brutal Handwork:** works with off-hand items and their action changes.
 - **The Only Cure x Extensive Health Rework Compatibility**
 

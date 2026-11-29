@@ -17,6 +17,7 @@ public final class Pose {
     private static final float BLEND_SECONDS = 0.9f;
     private static final float LOOK_RATE = 4f;
     private static final float MAX_ROLL = 1.05f;
+    private static final float REAIM = (float) Math.cos(Math.toRadians(35));
     private static final float SWAY = 0.009f;
     private static final float BREATH = 0.005f;
     private static final float FLINCH = 0.045f;
@@ -85,7 +86,8 @@ public final class Pose {
     private static String[] heldSpec;
     private static volatile boolean skinReady;
     private static boolean held;
-    private static final float[] heldZ = new float[3];
+    private static final float[] heldZ = new float[3], heldEye = new float[3];
+    private static boolean centre;
 
     static volatile float toolX = 0.5f, toolY = 0.5f, cursorX = 0.5f, cursorY = 0.5f;
     static volatile boolean toolWanted, toolFree = true, cursorHit;
@@ -315,18 +317,36 @@ public final class Pose {
         if (held && heldSpec == s) {
             float[] toward = { m.m00 * heldZ[0] + m.m01 * heldZ[1] + m.m02 * heldZ[2], m.m10 * heldZ[0] + m.m11 * heldZ[1] + m.m12 * heldZ[2], m.m20 * heldZ[0] + m.m21 * heldZ[1] + m.m22 * heldZ[2] };
             framed = Reach.frame(a, b, toward, frameX, frameY, frameZ);
-            return;
+            if (!framed || camera == null || drift(m, camera, pa, pb) >= REAIM) return;
         }
         float[] from = camera != null ? camera : eye;
         float[] toward = { from[0] - (pa[0] + pb[0]) / 2f, from[1] - (pa[1] + pb[1]) / 2f, from[2] - (pa[2] + pb[2]) / 2f };
         framed = Reach.frame(a, b, toward, frameX, frameY, frameZ);
-        if (framed && active && weight >= 1f && !flat) {
-            heldZ[0] = m.m00 * frameZ[0] + m.m10 * frameZ[1] + m.m20 * frameZ[2];
-            heldZ[1] = m.m01 * frameZ[0] + m.m11 * frameZ[1] + m.m21 * frameZ[2];
-            heldZ[2] = m.m02 * frameZ[0] + m.m12 * frameZ[1] + m.m22 * frameZ[2];
+        if (framed && active && weight >= 1f && !flat && camera != null) {
+            toBone(m, frameZ, heldZ);
+            toBone(m, frameZ, heldEye);
             heldSpec = s;
             held = true;
+            centre = true;
         }
+    }
+
+    private static void toBone(Matrix4f m, float[] v, float[] out) {
+        out[0] = m.m00 * v[0] + m.m10 * v[1] + m.m20 * v[2];
+        out[1] = m.m01 * v[0] + m.m11 * v[1] + m.m21 * v[2];
+        out[2] = m.m02 * v[0] + m.m12 * v[1] + m.m22 * v[2];
+    }
+
+    private static float drift(Matrix4f m, float[] from, float[] pa, float[] pb) {
+        float[] e = { m.m00 * heldEye[0] + m.m01 * heldEye[1] + m.m02 * heldEye[2], m.m10 * heldEye[0] + m.m11 * heldEye[1] + m.m12 * heldEye[2], m.m20 * heldEye[0] + m.m21 * heldEye[1] + m.m22 * heldEye[2] };
+        float[] d = { from[0] - (pa[0] + pb[0]) / 2f, from[1] - (pa[1] + pb[1]) / 2f, from[2] - (pa[2] + pb[2]) / 2f };
+        float ea = dot(e, frameX), da = dot(d, frameX);
+        for (int i = 0; i < 3; i++) {
+            e[i] -= frameX[i] * ea;
+            d[i] -= frameX[i] * da;
+        }
+        if (!Reach.normalize(d) || !Reach.normalize(e)) return 1f;
+        return dot(d, e);
     }
 
     private static void skinned(AnimationPlayer ap) {
@@ -355,6 +375,11 @@ public final class Pose {
                 }
             }
             if (!flatKnown) learnFlat(l);
+            if (centre && held && camera != null && models[boneA] != null) {
+                centre = false;
+                float[] mid = new float[3];
+                if (l.visibleMid(camera, mid)) toBone(models[boneA], mid, heldZ);
+            }
         }
         skinReady = true;
     }
@@ -623,15 +648,16 @@ public final class Pose {
         float[] goal = { eye[0] + fwd[0] * 0.6f * arm, eye[1] - 0.34f * arm, eye[2] + fwd[2] * 0.6f * arm };
         String part = s[0];
         boolean upperArm = part.startsWith("UpperArm");
+        float[] pole = { -right[0] * side * 0.8f - fwd[0] * 0.2f, -1f, -right[2] * side * 0.8f - fwd[2] * 0.2f };
         if (upperArm) {
-            goal = new float[] { eye[0] + fwd[0] * 0.4f * arm, eye[1] - 0.62f * arm, eye[2] + fwd[2] * 0.4f * arm };
-            add(goal, right, side * 0.3f * arm);
+            goal = new float[] { eye[0] + fwd[0] * 0.45f * arm, eye[1] - 0.45f * arm, eye[2] + fwd[2] * 0.45f * arm };
+            add(goal, right, side * 0.1f * arm);
+            pole = new float[] { fwd[0] - right[0] * side * 0.3f, 0.3f, fwd[2] - right[2] * side * 0.3f };
         } else {
             add(goal, right, side * 0.04f * arm);
         }
         float[] h = pos(models[hand]);
         for (int i = 0; i < 3; i++) goal[i] = h[i] + (goal[i] - h[i]) * w;
-        float[] pole = { -right[0] * side * 0.8f - fwd[0] * 0.2f, -1f, -right[2] * side * 0.8f - fwd[2] * 0.2f };
         Reach.arm(models, upperSet, foreSet, upper, fore, hand, goal, pole);
         if (!upperArm) roll(eye, w);
         local(ap, upper);

@@ -356,6 +356,32 @@ public class SkinTest {
         throw new AssertionError("binary .x is rejected");
     }
 
+    static void visibleArcCentred(SkinMesh m, String what) {
+        float[] a = new float[3], b = new float[3], z = new float[3], y = new float[3];
+        float[] out = new float[3], n = new float[3], mid = new float[3];
+        for (String part : PARTS) {
+            for (double turn : new double[] { 0.7, -0.7 }) {
+                Limb limb = posed(m, part, a, b, z, y);
+                float c = (float) Math.cos(turn), s = (float) Math.sin(turn);
+                float[] eye = new float[3];
+                for (int k = 0; k < 3; k++) eye[k] = (a[k] + b[k]) / 2f + (z[k] * c + y[k] * s) * 0.6f;
+                check(limb.visibleMid(eye, mid), what + " " + part + ": visible arc found");
+                float[] x = { b[0] - a[0], b[1] - a[1], b[2] - a[2] };
+                normalize(x);
+                float[] ny = cross(x, mid);
+                normalize(ny);
+                limb.slice(a, b, mid, ny);
+                for (float lx : new float[] { 0.3f, 0.5f, 0.7f }) {
+                    for (float ly : new float[] { 0.2f, 0.5f, 0.8f }) {
+                        if (!limb.surface(lx, ly, 0f, out, n)) continue;
+                        float f = n[0] * (eye[0] - out[0]) + n[1] * (eye[1] - out[1]) + n[2] * (eye[2] - out[2]);
+                        check(f > 0f, what + " " + part + " turn " + turn + ": (" + lx + ", " + ly + ") faces away from the eye");
+                    }
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws IOException {
         String dir = args[0];
         SkinMesh female = load(dir, "FemaleBody.x"), male = load(dir, "MaleBody.x");
@@ -375,6 +401,7 @@ public class SkinTest {
             spreadAroundBone(m, what);
             limbTopsReachable(m, what);
             smoothOutline(m, what);
+            visibleArcCentred(m, what);
         }
         fast(female);
         fallbackOnBinary();

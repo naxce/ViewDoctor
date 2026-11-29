@@ -474,18 +474,36 @@ local neckPart = player:getBodyDamage():getBodyPart("Neck")
 neckPart.bleed = 50
 local neckAction = { Type = "ISApplyBandage", character = player, otherPlayer = player, bodyPart = neckPart, doIt = true }
 local ng = G:new(player, neckAction, T.resolve(neckAction))
-ng.panel = { game = { phase = "press", pressing = true }, closed = false }
+ng.panel = { game = {}, closed = false }
 ng:update()
-assert(neckPart.bleed == 0, "pressing the neck stops the blood loss")
-ng.panel.game.pressing = false
+assert(neckPart.bleed == 0, "the wound being treated does not bleed while the minigame runs")
+ng.panel.closed = true
 ng:update()
-assert(neckPart.bleed == 50, "letting go brings the bleeding back")
-ng.panel.game.pressing = true
+assert(neckPart.bleed == 50, "closing the minigame brings the bleeding back")
+ng.panel.closed = false
 ng:update()
-assert(neckPart.bleed == 0, "pressing again stops it again")
+assert(neckPart.bleed == 0, "held again while open")
 ng.panel.closed = true
 ng.finished = true
 ng:cleanup()
 assert(neckPart.bleed == 50, "stopping the treatment never leaves the bleed hidden")
+
+local stump = player:getBodyDamage():getBodyPart("ForeArm_L")
+stump.bleed = 40
+package.loaded["TOC/StaticData"] = { LIMBS_ADJACENT_IND_STR = { Hand_L = "ForeArm_L" } }
+local burn = { Type = "CauterizeAction", character = player, limbName = "Hand_L" }
+local cg = G:new(player, burn, T.resolve(burn))
+cg.panel = { game = {}, closed = false }
+cg:update()
+assert(stump.bleed == 0, "cauterizing holds the stump's bleed, not the cut-off hand's")
+cg:unpress()
+assert(stump.bleed == 40, "the stump bleed comes back")
+
+local other = { Type = "ISApplyBandage", character = player, otherPlayer = {}, bodyPart = neckPart, doIt = true }
+neckPart.bleed = 30
+local og = G:new(player, other, T.resolve(other))
+og.panel = { game = {}, closed = false }
+og:update()
+assert(neckPart.bleed == 30, "another player's bleed is never touched from here")
 
 print("core ok")

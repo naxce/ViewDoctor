@@ -15,6 +15,7 @@ local function dist(ax, ay, bx, by, ky)
     return math.sqrt(dx * dx + dy * dy)
 end
 Games.dist = dist
+Games.END = 0.04
 
 local function segmentDist(px, py, ax, ay, bx, by, ky)
     ky = ky or 1
@@ -230,7 +231,7 @@ move.wrap = function(g, x, y)
     g.moved = g.moved + step
     g.travel = g.travel + step
     if math.abs(x - lane.x) > g.half then g.outside = g.outside + step end
-    local passed = lane.to > lane.from and y >= lane.to or lane.to < lane.from and y <= lane.to
+    local passed = lane.to > lane.from and y >= lane.to - Games.END or lane.to < lane.from and y <= lane.to + Games.END
     if passed then
         g.holding = false
         g.lane = g.lane + 1
@@ -351,6 +352,8 @@ setup.extract = function(g)
         local a = rand(g, 0, math.pi * 2)
         local cx = n == 1 and 0.5 or 0.5 + math.cos(i * 2.1) * 0.16
         local cy = n == 1 and 0.5 or 0.5 + math.sin(i * 2.1) * 0.1
+        local reach = cx + math.cos(a) * 0.24
+        if reach < 0.15 or reach > 0.85 then a = a + math.pi end
         g.shards[i] = { x = cx, y = cy, dx = math.cos(a), dy = math.sin(a), pulled = 0 }
     end
     g.pullLength = 0.2
@@ -681,9 +684,6 @@ function Games.tick(g, dt)
     end
 end
 
-function Games.pressing(g)
-    return g.phase == "press" and g.pressing == true
-end
 
 function Games.faults(g)
     return g.misses + g.slips + (g.attempts or 0)
