@@ -131,20 +131,29 @@ function VD_GateAction:sitFirst()
     if self.sitAt == nil then
         local sv = SandboxVars.ViewDoctor or {}
         local part = type(info.view) == "string" and info.view:match("^(%a+)_") or nil
-        local want = c == info.patient and LEGS[part] and sv.SitForLegs ~= false and call("firstPerson") == true
-            and not c:getVehicle() and not c:isSitOnGround() and ask(c, "isSitting") ~= true
-        if not want then
+        local mine = c == info.patient and call("firstPerson") == true and not c:getVehicle()
+        local want = mine and LEGS[part] and sv.SitForLegs ~= false and not c:isSitOnGround() and ask(c, "isSitting") ~= true
+        self.standUp = mine and part == "UpperArm" and c:isSitOnGround() or nil
+        if not want and not self.standUp then
             self.sitDone = true
             return false
         end
         self.sitAt = getTimestampMs()
+        if self.standUp then c:setVariable("forceGetUp", true) end
     end
     local now = getTimestampMs()
-    if c:isSitOnGround() or now - self.sitAt > 3000 then
+    local state = ask(c, "getCurrentActionContextStateName")
+    local there
+    if self.standUp then
+        there = not c:isSitOnGround() and not tostring(state):find("^sitonground")
+    else
+        there = c:isSitOnGround()
+    end
+    if there or now - self.sitAt > 3000 then
         self.sitDone = true
         return false
     end
-    local state = ask(c, "getCurrentActionContextStateName")
+    if self.standUp then return true end
     if (state == nil or state == "idle") and (self.sitSent == nil or now - self.sitSent >= 500) then
         self.sitSent = now
         c:reportEvent("EventSitOnGround")
@@ -162,8 +171,37 @@ function VD_GateAction:waitToStart()
     return false
 end
 
+local viewpointBack = false
+
+local function viewpointUp()
+    local screen = ViewpointInvScreen
+    if type(screen) ~= "table" or not screen.isUp then return false end
+    local ok, up = pcall(screen.isUp)
+    return ok and up == true
+end
+
+function Core.viewpointAway()
+    if not viewpointUp() or type(ViewpointInventory) ~= "table" or not ViewpointInventory.away then return end
+    if pcall(ViewpointInventory.away) then viewpointBack = true end
+end
+
+function Core.viewpointReturn(character, except, finished)
+    if not viewpointBack then return end
+    if finished then
+        local q = ISTimedActionQueue.getTimedActionQueue(character)
+        for _, a in ipairs(q and q.queue or {}) do
+            if a ~= except and a.Type == "VD_GateAction" then return end
+        end
+    end
+    viewpointBack = false
+    if finished and not viewpointUp() and type(ViewpointInventory) == "table" and ViewpointInventory.open then
+        pcall(ViewpointInventory.open, "back")
+    end
+end
+
 function VD_GateAction:start()
     local info, patient = self.info, self.info.patient
+    Core.viewpointAway()
     local follow = false
     if self.character == patient then
         local left, right = T.hands(self.character)
@@ -229,17 +267,21 @@ function VD_GateAction:forceCancel()
 end
 
 function VD_GateAction:press()
-    if self.heldBleed ~= nil then return end
+    if self.heldBleed ~= nil then
+        local part = self.heldPart
+        if part:getHealth() < self.heldHealth then part:SetHealth(self.heldHealth) end
+        return
+    end
     local part = T.partOf(self.info.patient, self.info.view) or self.info.bodyPart
     if not part then return end
-    self.heldPart, self.heldBleed = part, part:getBleedingTime()
+    self.heldPart, self.heldBleed, self.heldHealth = part, part:getBleedingTime(), part:getHealth()
     part:setBleedingTime(0)
 end
 
 function VD_GateAction:unpress()
     local part, t = self.heldPart, self.heldBleed
     if t == nil then return end
-    self.heldPart, self.heldBleed = nil, nil
+    self.heldPart, self.heldBleed, self.heldHealth = nil, nil, nil
     if part and t > 0 and part:getBleedingTime() <= 0 then part:setBleedingTime(t) end
 end
 
@@ -254,6 +296,7 @@ function VD_GateAction:cleanup()
 end
 
 function VD_GateAction:stop()
+    Core.viewpointReturn(self.character, self, false)
     self:cleanup()
     ISBaseTimedAction.stop(self)
 end
@@ -269,6 +312,7 @@ function VD_GateAction:resolve(cancelled, quality, game)
     self:unpress()
     call("stop")
     local info = self.info
+    Core.viewpointReturn(self.character, self, not cancelled)
     if cancelled then
         self:forceStop()
         return

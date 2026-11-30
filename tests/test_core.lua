@@ -69,7 +69,9 @@ addXp = function(_, _, n) xpGiven = (xpGiven or 0) + n end
 instanceof = function(o, cls) return cls == "IsoPlayer" and o.isPlayer end
 
 local function newPart(name)
-    local p = { name = name, pain = 10, bleed = 0, infected = false }
+    local p = { name = name, pain = 10, bleed = 0, infected = false, health = 100 }
+    function p:getHealth() return self.health end
+    function p:SetHealth(v) self.health = v end
     function p:getType() return self.name end
     function p:getAdditionalPain() return self.pain end
     function p:setAdditionalPain(v) self.pain = v end
@@ -470,6 +472,19 @@ local chair = G:new(player, legBandage("LowerLeg_R"), T.resolve(legBandage("Lowe
 assert(chair:waitToStart() == false and #events == 0, "someone in a chair is not sat on the ground")
 function player:isSitting() return false end
 
+function player:setVariable(k, v) self.vars = self.vars or {} self.vars[k] = v end
+player.sitting, player.state, events = true, "sitonground-sitting", {}
+local upper = G:new(player, legBandage("UpperArm_R"), T.resolve(legBandage("UpperArm_R")))
+assert(upper:waitToStart() == true and player.vars.forceGetUp == true, "sitting on the floor, an upper arm wound gets up first")
+player.sitting = false
+assert(upper:waitToStart() == true, "waits while the get-up animation plays")
+player.state = "idle"
+assert(upper:waitToStart() == false and #events == 0, "up, the treatment starts")
+player.sitting, player.vars = true, {}
+local fore = G:new(player, legBandage("ForeArm_R"), T.resolve(legBandage("ForeArm_R")))
+assert(fore:waitToStart() == false and player.vars.forceGetUp == nil, "a forearm is fine to treat sitting")
+player.sitting, player.state = false, "idle"
+
 local neckPart = player:getBodyDamage():getBodyPart("Neck")
 neckPart.bleed = 50
 local neckAction = { Type = "ISApplyBandage", character = player, otherPlayer = player, bodyPart = neckPart, doIt = true }
@@ -477,6 +492,9 @@ local ng = G:new(player, neckAction, T.resolve(neckAction))
 ng.panel = { game = {}, closed = false }
 ng:update()
 assert(neckPart.bleed == 0, "the wound being treated does not bleed while the minigame runs")
+neckPart.health = 92
+ng:update()
+assert(neckPart.health == 100, "the wound being treated does not wear the part's health down either")
 ng.panel.closed = true
 ng:update()
 assert(neckPart.bleed == 50, "closing the minigame brings the bleeding back")
@@ -505,5 +523,39 @@ local og = G:new(player, other, T.resolve(other))
 og.panel = { game = {}, closed = false }
 og:update()
 assert(neckPart.bleed == 30, "another player's bleed is never touched from here")
+
+local vpUp, vpCalls = true, {}
+ViewpointInvScreen = { isUp = function() return vpUp end }
+ViewpointInventory = {
+    away = function() vpUp = false; table.insert(vpCalls, "away") end,
+    open = function(how) vpUp = true; table.insert(vpCalls, "open:" .. how) end,
+}
+queue = {}
+ISTimedActionQueue.add(stitch(true))
+ISTimedActionQueue.add(stitch(true))
+local first, second = queue[1], queue[2]
+first:start()
+assert(not vpUp and vpCalls[1] == "away", "Viewpoint's inventory screen steps aside for the minigame")
+opened.onDone(false, 0.9, { misses = 0 })
+assert(not vpUp and #vpCalls == 1, "not back yet while another treatment is queued")
+queue = { second }
+second:start()
+opened.onDone(false, 0.9, { misses = 0 })
+assert(vpUp and vpCalls[2] == "open:back", "back on the health tab after the last treatment")
+
+vpCalls = {}
+queue = {}
+ISTimedActionQueue.add(stitch(true))
+queue[1]:start()
+opened.onDone(true, 0.5, {})
+assert(not vpUp and vpCalls[1] == "away" and #vpCalls == 1, "cancelling leaves the screen closed")
+
+vpUp, vpCalls = false, {}
+queue = {}
+ISTimedActionQueue.add(stitch(true))
+queue[1]:start()
+opened.onDone(false, 0.9, { misses = 0 })
+assert(#vpCalls == 0, "the screen is never opened when it was not up")
+ViewpointInvScreen, ViewpointInventory = nil, nil
 
 print("core ok")

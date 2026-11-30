@@ -16,6 +16,8 @@ import zombie.iso.Vector3;
 public final class Pose {
     private static final float BLEND_SECONDS = 0.9f;
     private static final float LOOK_RATE = 4f;
+    private static final float FRAME_RATE = 0.8f;
+    private static final float HIP_HIDDEN = 0.45f;
     private static final float MAX_ROLL = 1.05f;
     private static final float REAIM = (float) Math.cos(Math.toRadians(35));
     private static final float SWAY = 0.009f;
@@ -47,7 +49,7 @@ public final class Pose {
     };
 
     private static final float[] K = {
-        0.45f, 0.3f, -0.05f, 0.6f, 0.7f, 1f,
+        0.8f, 0.05f, 0.1f, 0.3f, 1f, 0.6f,
         0.45f, 0.3f, -0.05f, 0.6f, 0.7f, 1f,
         0.4f, 0.4f, -0.1f, 0.6f, 0.7f, 1f,
         1.35f, 0.75f, 0.008f,
@@ -108,7 +110,7 @@ public final class Pose {
     private static final float[] RADIUS = { 0.045f, 0.04f, 0.05f, 0.08f, 0.06f, 0.05f, 0.15f, 0.12f };
 
     private static float weight;
-    private static float restPitch = Float.NaN;
+    private static float restPitch = Float.NaN, restYaw = Float.NaN, pitchFix = 0f;
     private static long lastNanos;
 
     private static SkinningData bound;
@@ -159,7 +161,10 @@ public final class Pose {
                 toolWanted = false;
                 toolFree = true;
                 cursorHit = false;
-                if (weight <= 0f) restPitch = Float.NaN;
+                if (weight <= 0f) {
+                    restPitch = restYaw = Float.NaN;
+                    pitchFix = 0f;
+                }
                 active = true;
                 return true;
             }
@@ -273,11 +278,18 @@ public final class Pose {
             float[] a = render(origin, turn, boneA), b = render(origin, turn, boneB);
             float[] target = { (a[0] + b[0]) / 2f, (a[1] + b[1]) / 2f, (a[2] + b[2]) / 2f };
             float[] d = sub(target, view);
-            float want = clamp((float) Math.atan2(d[1], Math.hypot(d[0], d[2])), MIN_PITCH, 0.2f);
-            if (restPitch != restPitch) restPitch = lookPitch.getFloat(null);
+            float want = clamp((float) Math.atan2(d[1], Math.hypot(d[0], d[2])) + pitchFix, MIN_PITCH, 0.2f);
+            if (restPitch != restPitch) {
+                restPitch = lookPitch.getFloat(null);
+                restYaw = lookYaw.getFloat(null);
+            }
             if (active) look(p, dt, want, w);
-            else ease(dt, restPitch);
+            else ease(dt, restPitch, restYaw);
             project(a, b, target, view, radius(s[0]));
+            if (active && seen) {
+                float off = 1f - 2f * screenY / Core.getInstance().getScreenHeight();
+                pitchFix = clamp(pitchFix + off * FRAME_RATE * dt, -0.8f, 0.8f);
+            }
             aim(a, b, turn);
         } catch (ReflectiveOperationException e) {
             linked = -1;
@@ -305,13 +317,14 @@ public final class Pose {
     private static void limb(String[] s, float[] eye, float unit) {
         Matrix4f m = models[boneA];
         float[] pa = pos(m), pb = pos(models[boneB]);
+        float hidden = s[0].startsWith("UpperLeg") ? HIP_HIDDEN : 0f;
         for (int i = 0; i < 3; i++) {
-            a[i] = pa[i];
+            a[i] = pa[i] + (pb[i] - pa[i]) * hidden;
             b[i] = pb[i];
         }
         flat = s[0].startsWith("Torso") || s[0].equals("Groin");
         radius = radius(s[0]) * K[18] * unit;
-        length = Reach.dist(pa, pb);
+        length = Reach.dist(a, b);
         limbBone = "Bip01_" + s[3];
         limbMatrix = m;
         if (held && heldSpec == s) {
@@ -650,8 +663,8 @@ public final class Pose {
         boolean upperArm = part.startsWith("UpperArm");
         float[] pole = { -right[0] * side * 0.8f - fwd[0] * 0.2f, -1f, -right[2] * side * 0.8f - fwd[2] * 0.2f };
         if (upperArm) {
-            goal = new float[] { eye[0] + fwd[0] * 0.45f * arm, eye[1] - 0.45f * arm, eye[2] + fwd[2] * 0.45f * arm };
-            add(goal, right, side * 0.1f * arm);
+            goal = new float[] { eye[0] + fwd[0] * 0.55f * arm, eye[1] - 0.55f * arm, eye[2] + fwd[2] * 0.55f * arm };
+            add(goal, right, side * 0.05f * arm);
             pole = new float[] { fwd[0] - right[0] * side * 0.3f, 0.3f, fwd[2] - right[2] * side * 0.3f };
         } else {
             add(goal, right, side * 0.04f * arm);
@@ -704,10 +717,13 @@ public final class Pose {
         for (int i : foreSet) Matrix4f.mul(models[i], spin, models[i]);
     }
 
-    private static void ease(float dt, float to) throws ReflectiveOperationException {
+    private static void ease(float dt, float to, float yawTo) throws ReflectiveOperationException {
         float now = lookPitch.getFloat(null) - shownFlinch;
         shownFlinch = 0f;
-        lookPitch.setFloat(null, now + (to - now) * Math.min(1f, dt * LOOK_RATE));
+        float k = Math.min(1f, dt * LOOK_RATE);
+        lookPitch.setFloat(null, now + (to - now) * k);
+        float yaw = lookYaw.getFloat(null), turn = yawTo - yaw;
+        lookYaw.setFloat(null, yaw + (float) Math.atan2(Math.sin(turn), Math.cos(turn)) * k);
     }
 
     private static void look(IsoPlayer p, float dt, float want, float w) throws ReflectiveOperationException {

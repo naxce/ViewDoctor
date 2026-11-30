@@ -33,13 +33,14 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 
 - In first person the wound, stitches, bandage wraps, shards, dirt and the tool in your free hand are 3D models on the limb. They sit on your character's actual skin, read from the body model, and move with it.
 - The limb comes up close and turns its flat side to you. The view drifts a little and moves with your breathing.
-- For a thigh, shin or foot your character sits on the ground and pulls the leg up first. A sandbox option keeps them standing.
+- For a thigh, shin or foot your character sits on the ground and pulls the leg up first. A sandbox option keeps them standing. For an upper arm a seated character gets up first.
 - Screen effects: the edges darken so your eyes stay on the limb, pain throbs at the edges, heavy bleeding turns the view pale, a bite closes your sight in for a moment, splinting a break flashes, and a mistake makes you flinch.
 - In isometric view, in a car, and for the head, neck, chest and groin, the game is drawn on a flat limb at the centre of the screen.
 - Your character takes off clothing that covers the wound first and puts it back on when you are done or when you stop. A sandbox option turns this off.
 - Your hand shakes. Pain, panic, being drunk, exhausted, cold or tired make it worse. First Aid skill steadies it and makes the targets bigger.
 - Clean work heals faster, stops bleeding and rarely infects. Sloppy work heals slower, can keep bleeding, often infects, and can leave glass or a bullet behind.
-- The wound you are working on does not bleed while its minigame is open: your hands are on it. Your other wounds keep bleeding.
+- The wound you are working on does not bleed or lose health while its minigame is open: your hands are on it. Your other wounds keep bleeding.
+- Open Viewpoint's inventory on the Health tab and pick a treatment: the screen steps aside for the minigame and comes back on the Health tab when you are done.
 - Botch it and the treatment fails: more pain, and the wound can start bleeding again.
 - Right-click or Esc stops at any time with no penalty.
 - Controllers work: the right stick moves the cursor, A is the mouse button, B stops.
