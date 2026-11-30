@@ -65,6 +65,10 @@ local function posed(name, ...)
     return bridge(ViewDoctorPose, name, ...)
 end
 
+local function visible(lx, ly)
+    return posed("visible", lx, ly) ~= false
+end
+
 local function skinArc(lx, a, b)
     return posed("arc", lx, a, b)
 end
@@ -345,6 +349,7 @@ function Panel:step()
     if g.done then return end
     local shown = self.props and self.along or self.surf.len
     if shown and shown > 1 then G.loosen(g, clamp(math.min(self.width, self.height) * 0.5 / shown, 1, 3)) end
+    if self.props then G.fit(g, visible) end
     G.move(g, self.tipX, self.tipY)
     G.tick(g, dt)
     local faults = G.faults(g)

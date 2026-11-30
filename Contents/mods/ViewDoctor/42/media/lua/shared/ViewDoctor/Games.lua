@@ -266,6 +266,21 @@ tick.wrap = function(g, dt)
     if fast or slow then g.slack = g.slack + dt end
 end
 
+local function pull(x, y, seen)
+    while math.abs(y - 0.5) > 0.15 and not seen(x, y) do
+        y = y > 0.5 and y - 0.02 or y + 0.02
+    end
+    return y
+end
+
+function Games.fit(g, seen)
+    if g.kind ~= "wrap" or g.done or g.holding or g.phase then return end
+    local lane = g.lanes[g.lane]
+    if not lane then return end
+    lane.from = pull(lane.x, lane.from, seen)
+    lane.to = pull(lane.x, lane.to, seen)
+end
+
 score.wrap = function(g)
     local outFrac = g.travel > 0 and g.outside / g.travel or 0
     local slackFrac = g.held > 0 and g.slack / g.held or 0

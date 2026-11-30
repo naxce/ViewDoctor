@@ -26,6 +26,10 @@ public final class PoseLua {
         return Pose.show((float) lx, (float) ly);
     }
 
+    public static boolean visible(double lx, double ly) {
+        return Pose.visible((float) lx, (float) ly);
+    }
+
     public static double sx() {
         return Pose.shownX;
     }

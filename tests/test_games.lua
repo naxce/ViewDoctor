@@ -121,6 +121,20 @@ near(G.quality(g), 0.3, 0.6, "bandage yanked on too fast is loose")
 g = new("wrap", { reverse = true, passes = 3 })
 assert(g.total == 3 and g.lanes[1].x > g.lanes[3].x, "unwrapping goes the other way")
 
+g = new("wrap", { diff = 0.5 })
+local hidden = function(_, y) return y <= 0.7 end
+G.fit(g, hidden)
+local l1 = g.lanes[1]
+assert(l1.from == 0.2 and l1.to <= 0.7 and l1.to > 0.65, "a lane end past the visible edge comes back onto the face")
+G.fit(g, function() return false end)
+assert(math.abs(l1.to - 0.5) > 0.13 and math.abs(l1.from - 0.5) > 0.13, "a lane never shrinks below its middle part")
+G.press(g, l1.x, l1.from)
+local held = l1.to
+G.fit(g, function() return false end)
+assert(l1.to == held, "a held lane keeps its ends")
+assert(g.lanes[2].from == 0.8, "later lanes wait their turn")
+G.fit(new("connect", { diff = 0.5 }), function() error("asked") end)
+
 g = new("scrub", { diff = 0.5 })
 G.press(g, 0.5, 0.5)
 for _, s in ipairs(g.spots) do

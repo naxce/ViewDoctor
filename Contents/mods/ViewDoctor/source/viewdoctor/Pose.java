@@ -616,6 +616,18 @@ public final class Pose {
         }
     }
 
+    static boolean visible(float lx, float ly) {
+        if (!held || !show(lx, ly)) return true;
+        float px = cursorX, py = cursorY;
+        boolean ph = cursorHit;
+        boolean hit = cursor(shownX, shownY);
+        float dx = cursorX - lx, dy = cursorY - ly;
+        cursorX = px;
+        cursorY = py;
+        cursorHit = ph;
+        return hit && Math.abs(dx) < 0.03f && Math.abs(dy) < 0.04f;
+    }
+
     static float span() {
         float u = unit;
         return u < 1e-4f ? length : length / u;
