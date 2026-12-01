@@ -377,7 +377,15 @@ end
 function Panel:onMouseDown()
     self.held = true
     self:refreshTip()
-    G.press(self.game, self.tipX, self.tipY)
+    local g, x, y = self.game, self.tipX, self.tipY
+    local lane = self.props and g.kind == "wrap" and not g.phase and not g.holding and g.lanes[g.lane]
+    if lane then
+        local sx, sy = self:P(lane.x, lane.from)
+        local mx, my = self:aim()
+        local r = self:S(g.radius, lane.x)
+        if sx > -9000 and (mx - sx) ^ 2 + (my - sy) ^ 2 <= r * r then x, y = lane.x, lane.from end
+    end
+    G.press(g, x, y)
     return true
 end
 

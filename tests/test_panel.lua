@@ -215,6 +215,22 @@ for _, kind in ipairs(G.kinds) do
     ViewDoctorProps = nil
 end
 
+ViewDoctorProps = PropsMock
+fp, propsWork, limb.seen = true, true, true
+local wp = open("wrap", true)
+frame(wp)
+local wl = wp.game.lanes[1]
+mouseX, mouseY = wp:P(wl.x, wl.from)
+mouseX = mouseX + wp:S(wp.game.radius, wl.x) * 0.6
+wp:onMouseDown()
+assert(wp.game.holding and wp.game.misses == 0, "a click inside the drawn start circle grabs the bandage")
+wp:onMouseUp()
+mouseX, mouseY = 5, 5
+wp:onMouseDown()
+assert(not wp.game.holding and wp.game.misses == 1, "a click far from the circle is still a miss")
+wp:close()
+ViewDoctorProps = nil
+
 local function fxOpen(strength, extra)
     local args = { game = "wrap", opts = { diff = 0.5, limit = 600 }, follow = false, part = "ForeArm_L", title = "t", help = "h", onDone = function() end, effects = strength, mood = function() return { pain = 1, pale = 1 } end }
     for k, v in pairs(extra or {}) do args[k] = v end

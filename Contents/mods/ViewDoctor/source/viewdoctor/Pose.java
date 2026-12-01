@@ -18,6 +18,7 @@ public final class Pose {
     private static final float LOOK_RATE = 4f;
     private static final float FRAME_RATE = 0.8f;
     private static final float HIP_HIDDEN = 0.45f;
+    private static final float FACING = 0.4f;
     private static final float MAX_ROLL = 1.05f;
     private static final float REAIM = (float) Math.cos(Math.toRadians(35));
     private static final float SWAY = 0.009f;
@@ -618,6 +619,11 @@ public final class Pose {
 
     static boolean visible(float lx, float ly) {
         if (!held || !show(lx, ly)) return true;
+        float[] cam = camera;
+        if (cam != null) {
+            float[] to = sub(cam, showAt);
+            if (Reach.normalize(to) && dot(to, showN) < FACING) return false;
+        }
         float px = cursorX, py = cursorY;
         boolean ph = cursorHit;
         boolean hit = cursor(shownX, shownY);
