@@ -228,6 +228,19 @@ wp:onMouseUp()
 mouseX, mouseY = 5, 5
 wp:onMouseDown()
 assert(not wp.game.holding and wp.game.misses == 1, "a click far from the circle is still a miss")
+local slips = wp.game.slips
+mouseX, mouseY = wp:P(wl.x, wl.from)
+wp:onMouseDown()
+mouseX, mouseY = wp:P(wl.x, wl.to)
+mouseX = mouseX + wp:S(wp.game.radius, wl.x) * 0.6
+wp:onMouseUp()
+assert(wp.game.lane == 2 and wp.game.slips == slips, "letting go inside the drawn end ring finishes the lane")
+wl = wp.game.lanes[2]
+mouseX, mouseY = wp:P(wl.x, wl.from)
+wp:onMouseDown()
+mouseX, mouseY = wp:P(wl.x, (wl.from + wl.to) / 2)
+wp:onMouseUp()
+assert(wp.game.lane == 2 and wp.game.slips == slips + 1, "letting go halfway is still a slip")
 wp:close()
 ViewDoctorProps = nil
 

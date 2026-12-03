@@ -35,6 +35,7 @@ local C = {
 }
 
 local ARC = 28
+local RING = 0.7
 local TEX = {}
 
 local function tex(name)
@@ -379,20 +380,24 @@ function Panel:onMouseDown()
     self:refreshTip()
     local g, x, y = self.game, self.tipX, self.tipY
     local lane = self.props and g.kind == "wrap" and not g.phase and not g.holding and g.lanes[g.lane]
-    if lane then
-        local sx, sy = self:P(lane.x, lane.from)
-        local mx, my = self:aim()
-        local r = self:S(g.radius, lane.x)
-        if sx > -9000 and (mx - sx) ^ 2 + (my - sy) ^ 2 <= r * r then x, y = lane.x, lane.from end
-    end
+    if lane and self:within(lane.x, lane.from, self:S(g.radius, lane.x)) then x, y = lane.x, lane.from end
     G.press(g, x, y)
     return true
 end
 
 function Panel:onMouseUp()
     self.held = false
-    G.release(self.game, self.tipX, self.tipY)
+    local g = self.game
+    local lane = g.kind == "wrap" and not g.phase and g.holding and g.lanes[g.lane]
+    if lane and self:within(lane.x, lane.to, self:S(g.radius, lane.x) * RING) then G.move(g, lane.x, lane.to) end
+    G.release(g, self.tipX, self.tipY)
     return true
+end
+
+function Panel:within(lx, ly, r)
+    local sx, sy = self:P(lx, ly)
+    local mx, my = self:aim()
+    return sx > -9000 and (mx - sx) ^ 2 + (my - sy) ^ 2 <= r * r
 end
 
 function Panel:onMouseUpOutside()
@@ -597,7 +602,7 @@ draw.wrap = function(p, g)
     p:curve(lane.x + g.half, lane.from, lane.x + g.half, lane.to, 2, C.gold, 0.6)
     local sx, sy = p:P(lane.x, lane.from)
     local ex, ey = p:P(lane.x, lane.to)
-    p:sprite("ring", ex, ey, p:S(g.radius, lane.x) * 0.7, C.gold, 0.4)
+    p:sprite("ring", ex, ey, p:S(g.radius, lane.x) * RING, C.gold, 0.4)
     if g.holding then
         local hx, hy = clamp(p.tipX, 0, 1), p.tipY
         local fast = g.speed > g.maxSpeed or g.speed < g.minSpeed and g.grip > 0.2
