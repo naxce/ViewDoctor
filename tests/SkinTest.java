@@ -332,16 +332,16 @@ public class SkinTest {
         }
     }
 
-    static void fbxBodyRefused() {
+    static void fbxBodyUsed() {
         java.util.Set<String> files = new java.util.HashSet<>();
         files.add("media/models_X/Skinned/FemaleBody.x");
         check("media/models_X/Skinned/FemaleBody.x".equals(Body.file("media/models_X/Skinned/FemaleBody", files::contains)), "vanilla .x is used");
         files.add("media/models_X/Skinned/FemaleBody.fbx");
-        check(Body.file("media/models_X/Skinned/FemaleBody", files::contains) == null, "an .fbx body wins over the .x, as in the game, and is refused");
+        check("media/models_X/Skinned/FemaleBody.fbx".equals(Body.file("media/models_X/Skinned/FemaleBody", files::contains)), "an .fbx body wins over the .x, as in the game, and is used");
         files.clear();
         files.add("media/models_X/Skinned/FemaleBody.glb");
         files.add("media/models_X/Skinned/FemaleBody.x");
-        check(Body.file("media/models_X/Skinned/FemaleBody", files::contains) == null, "a .glb body is refused");
+        check("media/models_X/Skinned/FemaleBody.glb".equals(Body.file("media/models_X/Skinned/FemaleBody", files::contains)), "a .glb body is used");
         files.clear();
         files.add("media/models_X/Skinned/Odd.x");
         check("media/models_X/Skinned/Odd.x".equals(Body.file("media/models_X/Skinned/Odd.x", files::contains)), "a name that already has .x is kept");
@@ -405,7 +405,20 @@ public class SkinTest {
         }
         fast(female);
         fallbackOnBinary();
-        fbxBodyRefused();
+        fbxBodyUsed();
+        jassimp.Jassimp.setLibraryLoader(new jassimp.JassimpLibraryLoader() {
+            @Override
+            public void loadLibrary() {
+                System.loadLibrary("jassimp64");
+            }
+        });
+        SkinMesh imported = SkinMesh.imported(dir + "/MaleBody.x");
+        parses(imported, "imported male", 0);
+        offsetsPutVerticesOnBone(imported, "imported male");
+        surfaceOnSkin(imported, "imported male");
+        spreadAroundBone(imported, "imported male");
+        limbTopsReachable(imported, "imported male");
+        visibleArcCentred(imported, "imported male");
         System.out.println("SkinTest ok");
     }
 }

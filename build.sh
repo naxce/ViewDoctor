@@ -19,4 +19,4 @@ CP="$OUT:$GAME/projectzomboid.jar"
 javac --release 17 -d "$OUT" -cp "$CP" "$HERE/tests/ReachTest.java"
 java -cp "$CP" ReachTest
 javac --release 17 -d "$OUT" -cp "$CP" "$HERE/tests/SkinTest.java"
-java -cp "$CP" SkinTest "$GAME/media/models_X/Skinned"
+java --enable-native-access=ALL-UNNAMED -Djava.library.path="$GAME/natives" -cp "$CP" SkinTest "$GAME/media/models_X/Skinned"

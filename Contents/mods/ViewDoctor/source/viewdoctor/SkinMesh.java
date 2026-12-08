@@ -3,7 +3,20 @@ package viewdoctor;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+
+import jassimp.AiBone;
+import jassimp.AiBoneWeight;
+import jassimp.AiBuiltInWrapperProvider;
+import jassimp.AiMatrix4f;
+import jassimp.AiMesh;
+import jassimp.AiPostProcessSteps;
+import jassimp.AiScene;
+import jassimp.AiWrapperProvider;
+import jassimp.Jassimp;
 
 public final class SkinMesh {
     public final float[] pos;
@@ -37,6 +50,108 @@ public final class SkinMesh {
         if (p.pos == null) throw new IOException("no mesh");
         if (p.bones.isEmpty()) throw new IOException("no skin weights");
         return p.build();
+    }
+
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    public static SkinMesh imported(String path) throws IOException {
+        AiScene scene = Jassimp.importFile(path, EnumSet.of(AiPostProcessSteps.MAKE_LEFT_HANDED, AiPostProcessSteps.LIMIT_BONE_WEIGHTS,
+            AiPostProcessSteps.TRIANGULATE, AiPostProcessSteps.JOIN_IDENTICAL_VERTICES));
+        AiWrapperProvider wrapper = new AiBuiltInWrapperProvider();
+        List<Float> pos = new ArrayList<>();
+        List<Integer> tris = new ArrayList<>();
+        List<String> bones = new ArrayList<>();
+        List<float[]> offsets = new ArrayList<>();
+        List<List<Integer>> indices = new ArrayList<>();
+        List<List<Float>> weights = new ArrayList<>();
+        Map<String, Integer> slot = new HashMap<>();
+        for (AiMesh m : scene.getMeshes()) {
+            if (m.getBones().isEmpty()) continue;
+            int base = pos.size() / 3;
+            for (int v = 0; v < m.getNumVertices(); v++) {
+                pos.add(m.getPositionX(v));
+                pos.add(m.getPositionY(v));
+                pos.add(m.getPositionZ(v));
+            }
+            for (int f = 0; f < m.getNumFaces(); f++) {
+                if (m.getFaceNumIndices(f) != 3) continue;
+                for (int k = 0; k < 3; k++) tris.add(base + m.getFaceVertex(f, k));
+            }
+            for (AiBone b : m.getBones()) {
+                Integer at = slot.get(b.getName());
+                if (at == null) {
+                    at = bones.size();
+                    slot.put(b.getName(), at);
+                    AiMatrix4f o = (AiMatrix4f) b.getOffsetMatrix(wrapper);
+                    float[] off = new float[16];
+                    for (int r = 0; r < 4; r++) for (int c = 0; c < 4; c++) off[r * 4 + c] = o.get(c, r);
+                    bones.add(b.getName());
+                    offsets.add(off);
+                    indices.add(new ArrayList<>());
+                    weights.add(new ArrayList<>());
+                }
+                for (AiBoneWeight w : b.getBoneWeights()) {
+                    indices.get(at).add(base + w.getVertexId());
+                    weights.get(at).add(w.getWeight());
+                }
+            }
+        }
+        if (pos.isEmpty()) throw new IOException("no skinned mesh in " + path);
+        float[] p = new float[pos.size()];
+        for (int i = 0; i < p.length; i++) p[i] = pos.get(i);
+        List<int[]> idx = new ArrayList<>();
+        List<float[]> wts = new ArrayList<>();
+        for (int b = 0; b < bones.size(); b++) {
+            idx.add(indices.get(b).stream().mapToInt(Integer::intValue).toArray());
+            float[] w = new float[weights.get(b).size()];
+            for (int i = 0; i < w.length; i++) w[i] = weights.get(b).get(i);
+            wts.add(w);
+        }
+        return pack(p, tris.stream().mapToInt(Integer::intValue).toArray(), bones, offsets, idx, wts);
+    }
+
+    private static SkinMesh pack(float[] pos, int[] tris, List<String> bones, List<float[]> offsets, List<int[]> indices, List<float[]> weights) {
+        int nv = pos.length / 3;
+        int[] vb = new int[nv * 4];
+        float[] vw = new float[nv * 4];
+        java.util.Arrays.fill(vb, -1);
+        for (int b = 0; b < bones.size(); b++) {
+            int[] idx = indices.get(b);
+            float[] w = weights.get(b);
+            for (int i = 0; i < idx.length; i++) {
+                int v = idx[i];
+                if (v < 0 || v >= nv || w[i] <= 0f) continue;
+                int slot = -1;
+                for (int k = 0; k < 4; k++) {
+                    if (vb[v * 4 + k] < 0) {
+                        slot = k;
+                        break;
+                    }
+                    if (slot < 0 || vw[v * 4 + k] < vw[v * 4 + slot]) slot = k;
+                }
+                if (vb[v * 4 + slot] >= 0 && vw[v * 4 + slot] >= w[i]) continue;
+                vb[v * 4 + slot] = b;
+                vw[v * 4 + slot] = w[i];
+            }
+        }
+        for (int v = 0; v < nv; v++) {
+            float sum = 0f;
+            for (int k = 0; k < 4; k++) sum += vw[v * 4 + k];
+            if (sum > 0f) for (int k = 0; k < 4; k++) vw[v * 4 + k] /= sum;
+            for (int i = 1; i < 4; i++) {
+                for (int k = i; k > 0 && vw[v * 4 + k] > vw[v * 4 + k - 1]; k--) {
+                    float w = vw[v * 4 + k];
+                    vw[v * 4 + k] = vw[v * 4 + k - 1];
+                    vw[v * 4 + k - 1] = w;
+                    int b = vb[v * 4 + k];
+                    vb[v * 4 + k] = vb[v * 4 + k - 1];
+                    vb[v * 4 + k - 1] = b;
+                }
+            }
+        }
+        float[] off = new float[bones.size() * 16];
+        for (int b = 0; b < bones.size(); b++) System.arraycopy(offsets.get(b), 0, off, b * 16, 16);
+        for (int i : tris) if (i < 0 || i >= nv) throw new IllegalStateException("face index " + i + " out of range");
+        return new SkinMesh(pos, tris, bones.toArray(new String[0]), off, vb, vw);
     }
 
     private static final class Parser {
@@ -208,48 +323,7 @@ public final class SkinMesh {
         }
 
         SkinMesh build() {
-            int nv = pos.length / 3;
-            int[] vb = new int[nv * 4];
-            float[] vw = new float[nv * 4];
-            java.util.Arrays.fill(vb, -1);
-            for (int b = 0; b < bones.size(); b++) {
-                int[] idx = indices.get(b);
-                float[] w = weights.get(b);
-                for (int i = 0; i < idx.length; i++) {
-                    int v = idx[i];
-                    if (v < 0 || v >= nv || w[i] <= 0f) continue;
-                    int slot = -1;
-                    for (int k = 0; k < 4; k++) {
-                        if (vb[v * 4 + k] < 0) {
-                            slot = k;
-                            break;
-                        }
-                        if (slot < 0 || vw[v * 4 + k] < vw[v * 4 + slot]) slot = k;
-                    }
-                    if (vb[v * 4 + slot] >= 0 && vw[v * 4 + slot] >= w[i]) continue;
-                    vb[v * 4 + slot] = b;
-                    vw[v * 4 + slot] = w[i];
-                }
-            }
-            for (int v = 0; v < nv; v++) {
-                float sum = 0f;
-                for (int k = 0; k < 4; k++) sum += vw[v * 4 + k];
-                if (sum > 0f) for (int k = 0; k < 4; k++) vw[v * 4 + k] /= sum;
-                for (int i = 1; i < 4; i++) {
-                    for (int k = i; k > 0 && vw[v * 4 + k] > vw[v * 4 + k - 1]; k--) {
-                        float w = vw[v * 4 + k];
-                        vw[v * 4 + k] = vw[v * 4 + k - 1];
-                        vw[v * 4 + k - 1] = w;
-                        int b = vb[v * 4 + k];
-                        vb[v * 4 + k] = vb[v * 4 + k - 1];
-                        vb[v * 4 + k - 1] = b;
-                    }
-                }
-            }
-            float[] off = new float[bones.size() * 16];
-            for (int b = 0; b < bones.size(); b++) System.arraycopy(offsets.get(b), 0, off, b * 16, 16);
-            for (int i : tris) if (i < 0 || i >= nv) throw new IllegalStateException("face index " + i + " out of range");
-            return new SkinMesh(pos, tris, bones.toArray(new String[0]), off, vb, vw);
+            return pack(pos, tris, bones, offsets, indices, weights);
         }
     }
 }

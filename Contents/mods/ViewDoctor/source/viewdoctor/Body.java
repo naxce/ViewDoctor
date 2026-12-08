@@ -28,7 +28,7 @@ public final class Body {
             String name = script == null ? null : script.getMeshName();
             if (name == null) return fail("no body model script");
             String rel = file("media/models_X/" + name, r -> new File(ZomboidFileSystem.instance.getString(r)).exists());
-            if (rel == null) return fail("the body mesh " + name + " is not a text .x file");
+            if (rel == null) return fail("no file for the body mesh " + name);
             String path = ZomboidFileSystem.instance.getString(rel);
             String key = path + "|" + part;
             Limb limb = limbs.get(key);
@@ -36,8 +36,12 @@ public final class Body {
             SkinMesh mesh = meshes.get(path);
             if (mesh == null) {
                 if (meshes.containsKey(path)) return null;
-                try (Reader in = new FileReader(path)) {
-                    mesh = read(in, path);
+                if (path.toLowerCase().endsWith(".x")) {
+                    try (Reader in = new FileReader(path)) {
+                        mesh = read(in, path);
+                    }
+                } else {
+                    mesh = imported(path);
                 }
                 meshes.put(path, mesh);
                 if (mesh == null) return null;
@@ -69,10 +73,10 @@ public final class Body {
 
     public static String file(String base, Predicate<String> exists) {
         String low = base.toLowerCase();
-        if (low.endsWith(".x")) return exists.test(base) ? base : null;
-        if (low.endsWith(".fbx") || low.endsWith(".glb") || low.endsWith(".txt")) return null;
+        if (low.endsWith(".x") || low.endsWith(".fbx") || low.endsWith(".glb")) return exists.test(base) ? base : null;
+        if (low.endsWith(".txt")) return null;
         for (String ext : new String[] { ".fbx", ".glb", ".x" }) {
-            if (exists.test(base + ext)) return ".x".equals(ext) ? base + ext : null;
+            if (exists.test(base + ext)) return base + ext;
         }
         return null;
     }
@@ -81,6 +85,16 @@ public final class Body {
         if (off) return null;
         try {
             return SkinMesh.parse(in);
+        } catch (Throwable t) {
+            fail(path + ": " + t.getMessage());
+            return null;
+        }
+    }
+
+    private static SkinMesh imported(String path) {
+        if (off) return null;
+        try {
+            return SkinMesh.imported(path);
         } catch (Throwable t) {
             fail(path + ": " + t.getMessage());
             return null;
