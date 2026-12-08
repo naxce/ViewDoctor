@@ -97,7 +97,7 @@ public final class Pose {
 
     static volatile float shownX, shownY;
     private static final float[] lastOrigin = new float[3], showAt = new float[3], showN = new float[3];
-    private static volatile float lastTurn;
+    private static volatile float lastTurn, lastScale = 1f;
     private static float[] camera;
     private static final float[] ra = new float[3], rb = new float[3], ry = new float[3], rz = new float[3];
     private static volatile float rr;
@@ -276,6 +276,7 @@ public final class Pose {
             float[] view = { eyeX.getFloat(frame), eyeY.getFloat(frame), eyeZ.getFloat(frame) };
             for (int i = 0; i < 3; i++) lastOrigin[i] = origin[i];
             lastTurn = turn;
+            lastScale = Body.scale(p);
             float[] a = render(origin, turn, boneA), b = render(origin, turn, boneB);
             float[] target = { (a[0] + b[0]) / 2f, (a[1] + b[1]) / 2f, (a[2] + b[2]) / 2f };
             float[] d = sub(target, view);
@@ -537,12 +538,12 @@ public final class Pose {
         }
         turned(frameZ, turn, rz);
         turned(frameY, turn, ry);
-        float off = flat ? radius * K[19] * 1.5f : 0f;
+        float off = flat ? radius * K[19] * 1.5f * lastScale : 0f;
         for (int i = 0; i < 3; i++) {
             ra[i] = renderA[i] + rz[i] * off;
             rb[i] = renderB[i] + rz[i] * off;
         }
-        rr = radius * 1.5f;
+        rr = radius * 1.5f * lastScale;
         pickable = true;
     }
 
@@ -566,14 +567,14 @@ public final class Pose {
                 cursorHit = false;
                 return false;
             }
-            camera = Reach.toModel(lastOrigin, lastTurn, eye);
+            camera = Reach.toModel(lastOrigin, lastTurn, eye, lastScale);
             picked[0] = cursorX;
             picked[1] = cursorY;
             Limb l = skinReady ? skin : null;
             boolean hit;
             if (l != null) {
-                float[] mf = Reach.toModel(lastOrigin, lastTurn, from);
-                float[] mt = Reach.toModel(lastOrigin, lastTurn, new float[] { from[0] + dir[0], from[1] + dir[1], from[2] + dir[2] });
+                float[] mf = Reach.toModel(lastOrigin, lastTurn, from, lastScale);
+                float[] mt = Reach.toModel(lastOrigin, lastTurn, new float[] { from[0] + dir[0], from[1] + dir[1], from[2] + dir[2] }, lastScale);
                 float[] md = Reach.sub(mt, mf);
                 Reach.normalize(md);
                 synchronized (l) {
@@ -606,7 +607,7 @@ public final class Pose {
         if (!pickable || linked != 1) return false;
         try {
             surface(lx, ly, 0f, showAt, showN);
-            float[] p = point(Reach.toRender(lastOrigin, lastTurn, showAt));
+            float[] p = point(Reach.toRender(lastOrigin, lastTurn, showAt, lastScale));
             if (p == null) return false;
             shownX = p[0];
             shownY = p[1];
@@ -651,7 +652,7 @@ public final class Pose {
     }
 
     private static float[] render(float[] origin, float turn, int bone) {
-        return Reach.toRender(origin, turn, pos(models[bone]));
+        return Reach.toRender(origin, turn, pos(models[bone]), lastScale);
     }
 
     private static Object frame() throws ReflectiveOperationException {
@@ -793,8 +794,8 @@ public final class Pose {
         Limb l = skinReady ? skin : null;
         float r = Reach.len(o);
         if (l == null || r < 1e-6f) return o;
-        float[] m0 = Reach.toModel(lastOrigin, lastTurn, at);
-        float[] m1 = Reach.toModel(lastOrigin, lastTurn, new float[] { at[0] + o[0], at[1] + o[1], at[2] + o[2] });
+        float[] m0 = Reach.toModel(lastOrigin, lastTurn, at, lastScale);
+        float[] m1 = Reach.toModel(lastOrigin, lastTurn, new float[] { at[0] + o[0], at[1] + o[1], at[2] + o[2] }, lastScale);
         float[] side = Reach.sub(m1, m0);
         if (!Reach.normalize(side)) return o;
         float h;

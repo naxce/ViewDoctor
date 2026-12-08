@@ -150,8 +150,20 @@ public class ReachTest {
         viewdoctor.Props.angles(new float[] { 1, 0, 0 }, new float[] { 0, ca2, sa2 }, new float[] { 0, -sa2, ca2 }, turns);
         check(Math.abs(turns[0] - Math.toDegrees(0.4)) < 1e-3f && Math.abs(turns[1]) < 1e-5f && Math.abs(turns[2]) < 1e-5f, "a turn about x comes out as the x angle");
         float[] origin = { 3f, -1f, 2f }, model = { 0.2f, 0.7f, -0.4f };
-        float[] back = Reach.toModel(origin, 1.1f, Reach.toRender(origin, 1.1f, model));
+        float[] back = Reach.toModel(origin, 1.1f, Reach.toRender(origin, 1.1f, model, 1f), 1f);
         check(Reach.dist3(back, model) < 1e-5f, "a point taken to the render and back lands where it started");
+        check(Math.abs(viewdoctor.Body.heightScale(210.0) - 1.2f) < 1e-5f, "a 210 cm Size Matters body is drawn 1.2 times bigger");
+        check(Math.abs(viewdoctor.Body.heightScale(140.0) - 0.8f) < 1e-5f, "a 140 cm Size Matters body is drawn 0.8 times as big");
+        check(viewdoctor.Body.heightScale(null) == 1f && viewdoctor.Body.heightScale("tall") == 1f && viewdoctor.Body.heightScale(180.5) == 1f && viewdoctor.Body.heightScale(-4.0) == 1f, "no valid height, normal size");
+        float[] kneeAt = { 0.05f, 0.6f, 0.1f }, hipAt = { 0.1f, 0.95f, 0.05f };
+        float[] boneMid = { (kneeAt[0] + hipAt[0]) / 2f, (kneeAt[1] + hipAt[1]) / 2f, (kneeAt[2] + hipAt[2]) / 2f };
+        for (float sc : new float[] { 0.8f, 1f, 1.2f }) {
+            float[] plain = Reach.toRender(origin, 1.1f, boneMid, 1f);
+            float[] drawn = { origin[0] + (plain[0] - origin[0]) * sc, origin[1] + (plain[1] - origin[1]) * sc, origin[2] + (plain[2] - origin[2]) * sc };
+            float[] ours = Reach.toRender(origin, 1.1f, boneMid, sc);
+            check(Reach.dist3(ours, drawn) / (1.5f * sc) < 0.01f, "scaledBodyStaysOnBone: scale " + sc + " off by " + Reach.dist3(ours, drawn));
+            check(Reach.dist3(Reach.toModel(origin, 1.1f, ours, sc), boneMid) < 1e-5f, "scaledBodyStaysOnBone: a click on the scaled limb maps back to the bone, scale " + sc);
+        }
         float[] clip = new float[16];
         clip[0] = 1f;
         clip[5] = 1f;

@@ -51,6 +51,22 @@ public final class Body {
         }
     }
 
+    public static float heightScale(Object cm) {
+        if (!(cm instanceof Number)) return 1f;
+        double d = ((Number) cm).doubleValue();
+        if (!Double.isFinite(d) || d < 0 || d != Math.rint(d)) return 1f;
+        return Math.max(1e-4f, (float) (d / 175.0));
+    }
+
+    public static float scale(IsoPlayer p) {
+        try {
+            if (p == null || !ZomboidFileSystem.instance.getModIDs().contains("SizeMatter")) return 1f;
+            return heightScale(p.getModData().rawget("ZomboidTest1_HeightCm_v1"));
+        } catch (Throwable t) {
+            return 1f;
+        }
+    }
+
     public static String file(String base, Predicate<String> exists) {
         String low = base.toLowerCase();
         if (low.endsWith(".x")) return exists.test(base) ? base : null;

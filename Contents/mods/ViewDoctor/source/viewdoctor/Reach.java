@@ -141,15 +141,15 @@ public final class Reach {
         };
     }
 
-    public static float[] toRender(float[] origin, float turn, float[] m) {
-        float c = (float) Math.cos(turn), s = (float) Math.sin(turn);
-        return new float[] { origin[0] - 1.5f * (c * m[0] + s * m[2]), origin[1] + 1.5f * m[1], origin[2] + 1.5f * (c * m[2] - s * m[0]) };
+    public static float[] toRender(float[] origin, float turn, float[] m, float scale) {
+        float c = (float) Math.cos(turn), s = (float) Math.sin(turn), k = 1.5f * scale;
+        return new float[] { origin[0] - k * (c * m[0] + s * m[2]), origin[1] + k * m[1], origin[2] + k * (c * m[2] - s * m[0]) };
     }
 
-    public static float[] toModel(float[] origin, float turn, float[] r) {
-        float c = (float) Math.cos(turn), s = (float) Math.sin(turn);
-        float v0 = (r[0] - origin[0]) / 1.5f, v2 = (r[2] - origin[2]) / 1.5f;
-        return new float[] { -c * v0 - s * v2, (r[1] - origin[1]) / 1.5f, c * v2 - s * v0 };
+    public static float[] toModel(float[] origin, float turn, float[] r, float scale) {
+        float c = (float) Math.cos(turn), s = (float) Math.sin(turn), k = 1.5f * scale;
+        float v0 = (r[0] - origin[0]) / k, v2 = (r[2] - origin[2]) / k;
+        return new float[] { -c * v0 - s * v2, (r[1] - origin[1]) / k, c * v2 - s * v0 };
     }
 
     public static void onLimb(float[] a, float[] b, float[] z, float[] y, float r, float lx, float ly, float lift, float[] out) {
