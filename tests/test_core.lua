@@ -558,4 +558,53 @@ opened.onDone(false, 0.9, { misses = 0 })
 assert(#vpCalls == 0, "the screen is never opened when it was not up")
 ViewpointInvScreen, ViewpointInventory = nil, nil
 
+local corpse = { isCorpse = true }
+local function corpseAction(kind, treatment, partName)
+    local cls = { Type = kind }
+    cls.__index = cls
+    function cls:perform() self.realPerformed = true end
+    return setmetatable({ character = player, corpse = corpse, partName = partName, woundDef = { treatment = treatment }, maxTime = 600 }, cls)
+end
+local sends = 0
+local realSend = ViewDoctor.Effects.send
+ViewDoctor.Effects.send = function(...) sends = sends + 1 return realSend(...) end
+
+local ci = ViewDoctor.Core.gate(corpseAction("ISCorpseTreatWoundAction", "Suture", "LeftArm"))
+assert(ci and ci.effect == "stitch" and ci.corpse == true and ci.part == "ForeArm_L" and ci.bodyPart == nil and ci.patient == corpse, "corpse suture is gated as stitch")
+local ri = ViewDoctor.Core.gate(corpseAction("ISCorpseRemoveTreatmentAction", "Bandage", "Torso"))
+assert(ri and ri.effect == "unbandage" and ri.corpse == true and ri.part == "Torso_Upper", "taking a corpse bandage off is the reverse wrap")
+assert(ViewDoctor.Core.gate(corpseAction("ISCorpseTreatWoundAction", "Autopsy", "Head")) == nil, "a corpse treatment we have no game for is left alone")
+
+local poses = 0
+local poseStart = ViewDoctorPose.start
+ViewDoctorPose.start = function(...) poses = poses + 1 return poseStart(...) end
+parts.ForeArm_L = newPart("ForeArm_L"); parts.ForeArm_L.bleed = 40
+queue = {}
+local onCorpse = corpseAction("ISCorpseTreatWoundAction", "Suture", "LeftArm")
+ISTimedActionQueue.add(onCorpse)
+gate = queue[1]
+assert(#queue == 1 and gate.Type == "VD_GateAction" and gate.real == onCorpse, "a corpse suture queues only its gate")
+gate:start()
+gate:update()
+assert(poses == 0 and opened.follow == false and parts.ForeArm_L.bleed == 40, "corpse treatment never presses or follows")
+
+xpGiven = 0
+player.halo = nil
+opened.onDone(false, 0.9, { misses = 0 })
+assert(queue[2] == onCorpse and onCorpse._vdDone and onCorpse.maxTime == 1, "corpse Clean grade queues the real action")
+onCorpse:perform()
+runTicks()
+assert(onCorpse.realPerformed and sends == 0 and #ViewDoctor.Core.pending == 0, "corpse Clean grade sends no effect")
+assert(player.halo == "IGUI_VD_Grade_Clean" and xpGiven > 0, "the doctor gets the halo and the grade XP")
+
+queue = {}
+ISTimedActionQueue.add(corpseAction("ISCorpseTreatWoundAction", "Bandage", "RightLeg"))
+gate = queue[1]
+gate:start()
+opened.onDone(false, 0.1, { misses = 9 })
+runTicks()
+assert(gate.stopped and #queue == 1 and sends == 0 and player.halo == "IGUI_VD_Grade_Botched", "corpse Botched grade stops without effect")
+ViewDoctorPose.start = poseStart
+ViewDoctor.Effects.send = realSend
+
 print("core ok")

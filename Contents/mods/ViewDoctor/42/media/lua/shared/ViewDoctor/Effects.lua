@@ -38,6 +38,13 @@ local function option(name)
     return sv[name] ~= false
 end
 
+function Effects.bonusXp(doctor, treatment, q)
+    local e = T.list[treatment]
+    if e and e.xp > 0 and q > 0.5 and doctor then
+        pcall(addXp, doctor, Perks.Doctor, e.xp * (q - 0.5))
+    end
+end
+
 local function treat(r, e, part, q)
     if e.stems and q >= 0.55 then
         part:setBleeding(false)
@@ -68,9 +75,7 @@ local function treat(r, e, part, q)
     if e.bandage and part:bandaged() then
         part:setBandageLife(part:getBandageLife() * (0.6 + 0.6 * q))
     end
-    if e.xp > 0 and q > 0.5 and r.doctor then
-        pcall(addXp, r.doctor, Perks.Doctor, e.xp * (q - 0.5))
-    end
+    Effects.bonusXp(r.doctor, r.treatment, q)
 end
 
 function Effects.apply(r)

@@ -321,7 +321,7 @@ function VD_GateAction:resolve(cancelled, quality, game)
     local grade = Effects.grade(quality)
     halo(self.character, grade)
     if grade == "Botched" then
-        pcall(Effects.send, self.character, info.patient, info.part, info.effect, quality, true)
+        if not info.corpse then pcall(Effects.send, self.character, info.patient, info.part, info.effect, quality, true) end
         self:forceStop()
         return
     end
@@ -334,6 +334,8 @@ function VD_GateAction:resolve(cancelled, quality, game)
             self:forceStop()
             return
         end
+    elseif info.corpse then
+        if (SandboxVars.ViewDoctor or {}).QualityEffects ~= false then Effects.bonusXp(self.character, info.effect, quality) end
     else
         afterPerform(real, self.character, info, quality)
     end

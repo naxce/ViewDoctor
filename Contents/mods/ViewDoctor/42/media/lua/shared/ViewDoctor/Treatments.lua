@@ -47,6 +47,19 @@ local NEEDLE = { iv = true, injection = true, emergency = true }
 
 local function needleSite(a) return a.adminType == "emergency" and "UpperLeg_L" or "ForeArm_L" end
 
+T.CORPSE = { Bandage = "bandage", Suture = "stitch", Splint = "splint" }
+T.CORPSE_PART = {
+    Head = "Head", Torso = "Torso_Upper", LeftArm = "ForeArm_L", RightArm = "ForeArm_R",
+    LeftHand = "Hand_L", RightHand = "Hand_R", LeftLeg = "LowerLeg_L", RightLeg = "LowerLeg_R",
+}
+local CORPSE_ACTIONS = { ISCorpseTreatWoundAction = "", ISCorpseRemoveTreatmentAction = "un" }
+
+local function corpseTreatment(a)
+    local effect = T.CORPSE[a.woundDef and a.woundDef.treatment]
+    if not effect then return nil end
+    return CORPSE_ACTIONS[a.Type] .. effect, a.corpse, T.CORPSE_PART[a.partName]
+end
+
 T.actions = {
     ISStitch = function(a) return a.doIt and "stitch" or "unstitch", a.otherPlayer, a.bodyPart end,
     ISApplyBandage = function(a) return a.doIt and "bandage" or "unbandage", a.otherPlayer, a.bodyPart end,
@@ -74,6 +87,9 @@ T.actions = {
     CutLimbAction = function(a) return "amputate", a.patient, a.limbName end,
     CauterizeAction = function(a) return "cauterize", a.character, a.limbName end,
     CleanWoundAction = function(a) return "cleanwound", a.patient, a.bodyPart end,
+
+    ISCorpseTreatWoundAction = corpseTreatment,
+    ISCorpseRemoveTreatmentAction = corpseTreatment,
 }
 
 function T.resolve(action)
@@ -82,9 +98,10 @@ function T.resolve(action)
     local id, patient, where = find(action)
     local e = id and T.list[id]
     if not e then return nil end
+    local corpse = CORPSE_ACTIONS[action.Type] ~= nil
     local bodyPart, part = where, nil
     if type(where) == "string" then
-        part, bodyPart = where, partOf(patient, where)
+        part, bodyPart = where, not corpse and partOf(patient, where) or nil
     else
         part = nameOf(where)
     end
@@ -98,6 +115,7 @@ function T.resolve(action)
         effect = id, game = e.game, opts = opts, anim = e.anim, patient = patient, part = part, bodyPart = bodyPart,
         view = e.onStump and T.stumpOf(part) or part,
         ehr = action.Type == "EHR_StitchMinigameAction" or nil,
+        corpse = corpse or nil,
     }
 end
 
