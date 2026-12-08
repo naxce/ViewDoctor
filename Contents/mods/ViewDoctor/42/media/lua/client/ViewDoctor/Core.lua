@@ -183,6 +183,16 @@ function Core.checkYourself()
     return ok and on == true
 end
 
+local function keepOnlyCheck(character, gate)
+    local q = ISTimedActionQueue.getTimedActionQueue(character)
+    local list = q and q.queue
+    if not list then return end
+    for i = #list, 1, -1 do
+        local a = list[i]
+        if a ~= gate and not (type(a) == "table" and a.Type == "CheckYourselfAction") then table.remove(list, i) end
+    end
+end
+
 local function holdCheckedArm()
     local j = CheckYourselfJ
     if j == nil then return end
@@ -349,7 +359,12 @@ function VD_GateAction:resolve(cancelled, quality, game)
     halo(self.character, grade)
     if grade == "Botched" then
         if not info.corpse then pcall(Effects.send, self.character, info.patient, info.part, info.effect, quality, true) end
-        if Core.checkYourself() then self:forceComplete() else self:forceStop() end
+        if Core.checkYourself() then
+            keepOnlyCheck(self.character, self)
+            self:forceComplete()
+        else
+            self:forceStop()
+        end
         return
     end
 

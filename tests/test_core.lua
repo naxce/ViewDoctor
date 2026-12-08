@@ -689,6 +689,15 @@ table.insert(queue, nextCheck)
 gate:start()
 opened.onDone(false, 0.05, { misses = 5 })
 assert(gate.performed and not gate.stopped and queue[2] == nextCheck and #queue == 2, "a Botched treatment during a check lets the check carry on")
+queue = {}
+ISTimedActionQueue.add(stitch(true))
+gate = queue[1]
+local followUp = { Type = "ISApplyBandage", character = player }
+table.insert(queue, followUp)
+table.insert(queue, nextCheck)
+gate:start()
+opened.onDone(false, 0.05, { misses = 5 })
+assert(gate.performed and #queue == 2 and queue[1] == gate and queue[2] == nextCheck, "a Botched treatment during a check drops the rest of the treatment, as a stop would")
 queue = { }
 ISTimedActionQueue.add(stitch(true))
 gate = queue[1]
