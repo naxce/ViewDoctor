@@ -1,4 +1,5 @@
 import org.lwjgl.util.vector.Matrix4f;
+import viewdoctor.Pose;
 import viewdoctor.Reach;
 
 public class ReachTest {
@@ -39,6 +40,10 @@ public class ReachTest {
     }
 
     public static void main(String[] args) {
+        check(Math.abs(Pose.blend(0f, 0.45f, true, 0f) - 0.5f) < 1e-4f, "a plain start blends in over 0.9 s");
+        check(Math.abs(Pose.blend(0f, 0.7f, true, 1.4f) - 0.5f) < 1e-4f, "an eased start blends in over its own time");
+        check(Math.abs(Pose.blend(1f, 0.45f, false, 1.4f) - 0.5f) < 1e-4f, "letting go always takes 0.9 s");
+        check(Pose.blend(0.9f, 0.5f, true, 1.4f) == 1f && Pose.blend(0.1f, 0.5f, false, 0f) == 0f, "blend stays in 0..1");
         Matrix4f m = at(1, 0, 0);
         Matrix4f t = new Matrix4f();
         Reach.about(new float[] { 0, 1, 0 }, new float[] { 0.5f, 0, 0 }, (float) Math.PI, t);

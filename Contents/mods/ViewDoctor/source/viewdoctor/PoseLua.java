@@ -10,6 +10,10 @@ public final class PoseLua {
         return Pose.start(part, leftUsable, rightUsable);
     }
 
+    public static boolean start(String part, boolean leftUsable, boolean rightUsable, double ease) {
+        return Pose.start(part, leftUsable, rightUsable, (float) ease);
+    }
+
     public static boolean cursor(double mx, double my) {
         return Pose.cursor((float) mx, (float) my);
     }

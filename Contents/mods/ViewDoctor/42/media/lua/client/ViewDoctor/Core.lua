@@ -174,6 +174,23 @@ end
 
 local viewpointBack = false
 
+local CHECK_EASE = 1.4
+local CHECK_ARMS = { ["Treat:LeftArm"] = "LeftArm", ["Treat:RightArm"] = "RightArm" }
+
+function Core.checkYourself()
+    if type(CheckYourself) ~= "table" or type(CheckYourself.isChecking) ~= "function" then return false end
+    local ok, on = pcall(CheckYourself.isChecking)
+    return ok and on == true
+end
+
+local function holdCheckedArm()
+    local j = CheckYourselfJ
+    if j == nil then return end
+    local ok, region = pcall(function() return j.region() end)
+    local arm = ok and CHECK_ARMS[tostring(region)]
+    if arm then pcall(function() j.setRegion(arm) end) end
+end
+
 local function viewpointUp()
     local screen = ViewpointInvScreen
     if type(screen) ~= "table" or not screen.isUp then return false end
@@ -210,7 +227,12 @@ function VD_GateAction:start()
     local follow = false
     if self.character == patient then
         local left, right = T.hands(self.character)
-        follow = call("start", info.view, left, right) == true
+        if Core.checkYourself() then
+            holdCheckedArm()
+            follow = call("start", info.view, left, right, CHECK_EASE) == true
+        else
+            follow = call("start", info.view, left, right) == true
+        end
     end
     if info.anim then
         self:setActionAnim(info.anim)
@@ -327,7 +349,7 @@ function VD_GateAction:resolve(cancelled, quality, game)
     halo(self.character, grade)
     if grade == "Botched" then
         if not info.corpse then pcall(Effects.send, self.character, info.patient, info.part, info.effect, quality, true) end
-        self:forceStop()
+        if Core.checkYourself() then self:forceComplete() else self:forceStop() end
         return
     end
 

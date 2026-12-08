@@ -111,6 +111,7 @@ public final class Pose {
     private static final float[] RADIUS = { 0.045f, 0.04f, 0.05f, 0.08f, 0.06f, 0.05f, 0.15f, 0.12f };
 
     private static float weight;
+    private static float easeIn;
     private static float restPitch = Float.NaN, restYaw = Float.NaN, pitchFix = 0f;
     private static long lastNanos;
 
@@ -142,7 +143,16 @@ public final class Pose {
         return rightUsable ? "R" : leftUsable ? "L" : "";
     }
 
+    public static float blend(float weight, float dt, boolean active, float easeIn) {
+        if (!active) return Math.max(0f, weight - dt / BLEND_SECONDS);
+        return Math.min(1f, weight + dt / (easeIn > 0f ? easeIn : BLEND_SECONDS));
+    }
+
     static boolean start(String part, boolean leftUsable, boolean rightUsable) {
+        return start(part, leftUsable, rightUsable, 0f);
+    }
+
+    static boolean start(String part, boolean leftUsable, boolean rightUsable, float ease) {
         if (broken) return false;
         for (String[] s : PARTS) {
             if (s[0].equals(part)) {
@@ -166,6 +176,7 @@ public final class Pose {
                     restPitch = restYaw = Float.NaN;
                     pitchFix = 0f;
                 }
+                easeIn = ease;
                 active = true;
                 return true;
             }
@@ -213,7 +224,7 @@ public final class Pose {
         lastNanos = now;
         clock += dt;
         flinchT = Math.min(1f, flinchT + dt / 0.35f);
-        weight = active ? Math.min(1f, weight + dt / BLEND_SECONDS) : Math.max(0f, weight - dt / BLEND_SECONDS);
+        weight = blend(weight, dt, active, easeIn);
         if (!active && weight <= 0f) {
             lastNanos = 0L;
             quit();

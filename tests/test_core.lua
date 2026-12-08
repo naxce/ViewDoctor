@@ -655,4 +655,53 @@ assert(queue[2] == weGame and weGame._vdDone and weGame.maxTime == 200 and gate.
 assert(weGame.action == nil, "the handed over action gives the gate's timer back")
 activeMods.WoundExpansion = nil
 
+local startArgs
+local plainStart = ViewDoctorPose.start
+ViewDoctorPose.start = function(...)
+    startArgs = { n = select("#", ...), ... }
+    return true
+end
+CheckYourself, CheckYourselfJ = nil, nil
+assert(ViewDoctor.Core.checkYourself() == false, "no Check Yourself is not checking")
+queue = {}
+ISTimedActionQueue.add(stitch(true))
+queue[1]:start()
+assert(startArgs.n == 3, "no Check Yourself, start unchanged")
+local region, regionSet = "Treat:LeftArm", nil
+CheckYourself = { isChecking = function() return true end }
+CheckYourselfJ = { region = function() return region end, setRegion = function(r) regionSet = r end }
+assert(ViewDoctor.Core.checkYourself() == true, "Check Yourself checking is seen")
+queue = {}
+ISTimedActionQueue.add(stitch(true))
+queue[1]:start()
+assert(startArgs.n == 4 and startArgs[4] > 0, "Check Yourself checking, pose eases in")
+assert(regionSet == "LeftArm", "Check Yourself keeps holding the arm it was looking at, so its view does not swing to its treatment view")
+region, regionSet = "Treat:LeftLeg", nil
+queue = {}
+ISTimedActionQueue.add(stitch(true))
+queue[1]:start()
+assert(regionSet == nil, "a leg treatment keeps Check Yourself's own hand-over, which already lets the view go")
+queue = {}
+ISTimedActionQueue.add(stitch(true))
+gate = queue[1]
+local nextCheck = { Type = "CheckYourselfAction", character = player }
+table.insert(queue, nextCheck)
+gate:start()
+opened.onDone(false, 0.05, { misses = 5 })
+assert(gate.performed and not gate.stopped and queue[2] == nextCheck and #queue == 2, "a Botched treatment during a check lets the check carry on")
+queue = { }
+ISTimedActionQueue.add(stitch(true))
+gate = queue[1]
+gate:start()
+opened.onDone(true, 0.5, {})
+assert(gate.stopped, "stopping the game during a check still stops")
+CheckYourself.isChecking = function() return false end
+region, regionSet = "Treat:LeftArm", nil
+queue = {}
+ISTimedActionQueue.add(stitch(true))
+queue[1]:start()
+assert(startArgs.n == 3 and regionSet == nil, "Check Yourself not checking, start unchanged")
+CheckYourself, CheckYourselfJ = nil, nil
+ViewDoctorPose.start = plainStart
+
 print("core ok")
