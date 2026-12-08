@@ -69,6 +69,11 @@ description=[*] [b]The Only Cure[/b] and [b][url=https://steamcommunity.com/shar
 description=[*] After an amputation, The Only Cure's own stitch and bandage are minigames as well.
 description=[*] [b]Fancy Handwork / Brutal Handwork[/b]: works with off-hand items and their action changes.
 description=[*] [b]The Only Cure x Extensive Health Rework Compatibility[/b]
+description=[*] [b]Check Yourself[/b]: a treatment picked during a check is a minigame. The limb stays where the check holds it, and the check carries on afterwards.
+description=[*] [b]Corpse Autopsy[/b]: treating a corpse is done by hand in the minigame.
+description=[*] [b]Wound Expansion[/b]: its own stitch and splint minigames run as they are, without a second ViewDoctor minigame after them. Everything else is a ViewDoctor minigame.
+description=[*] [b]Size Matters[/b]: tall and short characters get the minigame on their own limbs.
+description=[*] [b]VSGirlBody[/b] and [b]Tomb's Player Body[/b]: the minigame sits on the custom body's limbs.
 description=[/list]
 description=
 description=[b]Sandbox options[/b]

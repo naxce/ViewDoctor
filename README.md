@@ -52,6 +52,11 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 - **The Only Cure** and **The Only Cure+ (Field Surgery)**: amputation is a sawing minigame, cauterizing is holding the hot metal still, and cleaning the stump is scrubbing. With a hand gone, every minigame is harder.
 - **Fancy Handwork / Brutal Handwork:** works with off-hand items and their action changes.
 - **The Only Cure x Extensive Health Rework Compatibility**
+- **Check Yourself:** a treatment picked during a check is a minigame. The limb stays where the check holds it, and the check carries on afterwards.
+- **Corpse Autopsy:** treating a corpse is done by hand in the minigame.
+- **Wound Expansion:** its own stitch and splint minigames run as they are, without a second ViewDoctor minigame after them. Everything else is a ViewDoctor minigame.
+- **Size Matters:** tall and short characters get the minigame on their own limbs.
+- **VSGirlBody** and **Tomb's Player Body:** the minigame sits on the custom body's limbs.
 
 ## Requirements
 
