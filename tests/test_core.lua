@@ -607,4 +607,52 @@ assert(gate.stopped and #queue == 1 and sends == 0 and player.halo == "IGUI_VD_G
 ViewDoctorPose.start = poseStart
 ViewDoctor.Effects.send = realSend
 
+local activeMods = {}
+getActivatedMods = function() return { contains = function(_, id) return activeMods[id] == true end } end
+assert(T.woundExpansion() == false, "no Wound Expansion when it is not active")
+activeMods.WoundExpansion = true
+assert(T.woundExpansion() == true, "Wound Expansion seen when active")
+
+local function bandage(doIt)
+    return { Type = "ISApplyBandage", character = player, otherPlayer = player, bodyPart = player:getBodyDamage():getBodyPart("Hand_R"), doIt = doIt }
+end
+queue = {}
+local before = { Type = "HealthPanelAction", character = player }
+ISTimedActionQueue.add(before)
+local remove, apply = bandage(false), bandage(true)
+ISTimedActionQueue.addAfter(before, remove)
+ISTimedActionQueue.addAfter(remove, apply)
+assert(types() == "HealthPanelAction,VD_GateAction,VD_GateAction" and queue[2].real == remove and queue[3].real == apply
+    and queue[2].info.effect == "unbandage" and queue[3].info.effect == "bandage", "addAfter chain of remove then apply keeps order")
+
+queue = {}
+local unscored = stitch(true)
+ISTimedActionQueue.add(unscored)
+assert(queue[1].Type == "VD_GateAction" and queue[1].real == unscored, "WE stitch without score is gated")
+local scored = stitch(true)
+scored.score = 0.8
+assert(ViewDoctor.Core.gate(scored) == nil, "WE stitch with score skips the gate")
+local splint = { Type = "ISSplint", character = player, otherPlayer = player, bodyPart = player:getBodyDamage():getBodyPart("ForeArm_R"), doIt = true, score = 0.6 }
+assert(ViewDoctor.Core.gate(splint) == nil, "WE splint with score skips the gate")
+
+queue = {}
+opened = nil
+player.halo = nil
+local weGame = stitch(true)
+function weGame:waitToStart()
+    self.timer = self.action
+    self.score = 0.7
+    return false
+end
+ISTimedActionQueue.add(weGame)
+gate = queue[1]
+gate.action = { setTime = function() end }
+assert(gate:waitToStart() == false, "the gate starts once Wound Expansion's own minigame is done")
+assert(weGame.timer == gate.action, "Wound Expansion's minigame can set the waiting action's time")
+gate:start()
+assert(opened == nil and player.halo == nil, "no second minigame after Wound Expansion's own")
+assert(queue[2] == weGame and weGame._vdDone and weGame.maxTime == 200 and gate.performed, "Wound Expansion's scored stitch runs as it is")
+assert(weGame.action == nil, "the handed over action gives the gate's timer back")
+activeMods.WoundExpansion = nil
+
 print("core ok")

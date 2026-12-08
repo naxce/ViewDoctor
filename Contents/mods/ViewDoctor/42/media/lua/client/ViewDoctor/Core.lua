@@ -165,6 +165,7 @@ function VD_GateAction:waitToStart()
     if self:sitFirst() then return true end
     local real = self.real
     if real.waitToStart then
+        real.action = real.action or self.action
         local ok, wait = pcall(real.waitToStart, real)
         if ok then return wait == true end
     end
@@ -200,6 +201,10 @@ function Core.viewpointReturn(character, except, finished)
 end
 
 function VD_GateAction:start()
+    if type(self.real.score) == "number" and T.woundExpansion() then
+        self.finished = true
+        return self:handOver(self.real)
+    end
     local info, patient = self.info, self.info.patient
     Core.viewpointAway()
     local follow = false
@@ -339,11 +344,17 @@ function VD_GateAction:resolve(cancelled, quality, game)
     else
         afterPerform(real, self.character, info, quality)
     end
-    real._vdDone = true
     if real.maxTime and real.maxTime > 1 then real.maxTime = 1 end
     if isClient() and (SandboxVars.ViewDoctor or {}).InstantOnServer == true then
         sendClientCommand(self.character, "ViewDoctor", "done", { type = real.Type })
     end
+    self:handOver(real)
+end
+
+function VD_GateAction:handOver(real)
+    local info = self.info
+    real._vdDone = true
+    if real.action == self.action then real.action = nil end
     ISTimedActionQueue.addAfter(self, real)
     if self.character == info.patient then
         self.dressed = true
@@ -375,6 +386,7 @@ function Core.gate(action)
     local sv = SandboxVars.ViewDoctor
     if sv and sv.Enabled == false then return nil end
     if not T.actions[action.Type] then return nil end
+    if type(action.score) == "number" and T.woundExpansion() then return nil end
     local c = action.character
     if not instanceof(c, "IsoPlayer") or not c:isLocalPlayer() or c:getPlayerNum() ~= 0 then return nil end
     if c:isTimedActionInstant() then return nil end

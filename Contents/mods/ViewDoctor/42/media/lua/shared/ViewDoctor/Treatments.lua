@@ -119,6 +119,10 @@ function T.resolve(action)
     }
 end
 
+function T.woundExpansion()
+    return getActivatedMods():contains("WoundExpansion") == true
+end
+
 function T.stumpOf(name)
     local ok, data = pcall(require, "TOC/StaticData")
     local map = ok and type(data) == "table" and data.LIMBS_ADJACENT_IND_STR
