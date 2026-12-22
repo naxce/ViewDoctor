@@ -16,6 +16,8 @@
     "Sandbox_ViewDoctor_Undress_tooltip": "Bevor du dich selbst behandelst, zieht deine Figur Kleidung aus, die die Wunde bedeckt, und zieht sie danach wieder an.",
     "Sandbox_ViewDoctor_Effects": "Stärke der Bildschirmeffekte",
     "Sandbox_ViewDoctor_Effects_tooltip": "Randschatten, der den Blick auf dem Körperteil hält, pochender Schmerz, Blässe, Tunnelblick bei einem Biss, ein Blitz beim Schienen eines Bruchs und ein Zucken, wenn etwas schiefgeht. 0 schaltet sie ab.",
+    "Sandbox_ViewDoctor_FirstPerson": "Egoperspektive beim Behandeln",
+    "Sandbox_ViewDoctor_FirstPerson_tooltip": "Mit Project Viewpoint wechselt die Behandlung des eigenen Arms oder Beins aus der isometrischen oder Third-Person-Ansicht in die Egoperspektive und danach zurück. Aus: Die Ansicht bleibt, wie sie ist.",
     "Sandbox_ViewDoctor_SitForLegs": "Bei Beinwunden hinsetzen",
     "Sandbox_ViewDoctor_SitForLegs_tooltip": "In der Ego-Perspektive setzt sich deine Figur auf den Boden und zieht das Bein heran, bevor sie Oberschenkel, Schienbein oder Fuß behandelt. Aus: Sie steht und hebt den Fuß.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Leicht",

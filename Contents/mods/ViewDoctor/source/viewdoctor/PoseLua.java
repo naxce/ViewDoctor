@@ -82,6 +82,18 @@ public final class PoseLua {
         return Pose.firstPerson();
     }
 
+    public static boolean hold() {
+        return FirstView.hold();
+    }
+
+    public static void release() {
+        FirstView.release();
+    }
+
+    public static boolean switching() {
+        return FirstView.switching();
+    }
+
     public static boolean seen() {
         return Pose.seen;
     }

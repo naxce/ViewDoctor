@@ -713,4 +713,45 @@ assert(startArgs.n == 3 and regionSet == nil, "Check Yourself not checking, star
 CheckYourself, CheckYourselfJ = nil, nil
 ViewDoctorPose.start = plainStart
 
+local held, switching = false, false
+ViewDoctorPose.hold = function() held = true; return posed.noViewpoint ~= true end
+ViewDoctorPose.release = function() held = false end
+ViewDoctorPose.switching = function() return switching end
+local function tick() for _, f in ipairs(ticks.OnTick or {}) do f() end end
+local function viewGate(part)
+    local a = legBandage(part)
+    local g = G:new(player, a, T.resolve(a))
+    queue = { g }
+    return g
+end
+player.sitting = true
+posed.third = true
+local view = viewGate("ForeArm_L")
+assert(view:waitToStart() == true and held, "outside first person an arm wound switches the view first")
+posed.third, switching = nil, true
+clockMs = clockMs + 2000
+assert(view:waitToStart() == true, "it waits for the camera to arrive")
+switching = false
+assert(view:waitToStart() == false and held, "in first person the treatment starts and the view stays")
+tick()
+assert(held, "the view stays while a treatment is queued")
+queue = {}
+tick()
+assert(not held, "the last treatment gives the view back")
+assert(viewGate("ForeArm_L"):waitToStart() == false and not held, "already in first person nothing is held")
+posed.third = true
+assert(viewGate("Head"):waitToStart() == false and not held, "parts drawn flat keep the view")
+SandboxVars.ViewDoctor.FirstPerson = false
+assert(viewGate("ForeArm_L"):waitToStart() == false and not held, "the sandbox option turns the switch off")
+SandboxVars.ViewDoctor.FirstPerson = nil
+posed.noViewpoint = true
+assert(viewGate("ForeArm_L"):waitToStart() == false, "without Viewpoint nothing waits")
+posed.noViewpoint = nil
+local stuck = viewGate("ForeArm_L")
+assert(stuck:waitToStart() == true, "waiting for a view that never comes")
+clockMs = clockMs + 1600
+assert(stuck:waitToStart() == false and not held, "it gives up and starts in the current view")
+assert(viewGate("ForeArm_L"):waitToStart() == false and not held, "a view that never came is not asked for again")
+posed.third = nil
+player.sitting = false
 print("core ok")

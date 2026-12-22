@@ -16,6 +16,8 @@
     "Sandbox_ViewDoctor_Undress_tooltip": "Przed leczeniem samego siebie postać zdejmuje ubranie zakrywające ranę, a po zabiegu zakłada je z powrotem.",
     "Sandbox_ViewDoctor_Effects": "Siła efektów ekranu",
     "Sandbox_ViewDoctor_Effects_tooltip": "Cień na krawędziach, który trzyma wzrok na kończynie, pulsujący ból, bladość, widzenie tunelowe przy ugryzieniu, błysk przy usztywnianiu złamania i wzdrygnięcie, gdy coś pójdzie nie tak. 0 je wyłącza.",
+    "Sandbox_ViewDoctor_FirstPerson": "Widok pierwszoosobowy podczas leczenia",
+    "Sandbox_ViewDoctor_FirstPerson_tooltip": "Z Project Viewpoint leczenie własnej ręki lub nogi w widoku izometrycznym albo trzecioosobowym przełącza na widok pierwszoosobowy, a potem wraca. Wyłączone: widok się nie zmienia.",
     "Sandbox_ViewDoctor_SitForLegs": "Siadaj przy ranach nóg",
     "Sandbox_ViewDoctor_SitForLegs_tooltip": "W widoku pierwszoosobowym postać siada na ziemi i podciąga nogę przed opatrzeniem uda, goleni lub stopy. Wyłączone: stoi i unosi stopę.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Łatwy",

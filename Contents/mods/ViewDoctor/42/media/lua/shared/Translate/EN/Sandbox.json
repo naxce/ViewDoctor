@@ -16,6 +16,8 @@
     "Sandbox_ViewDoctor_Undress_tooltip": "Before treating yourself, your character takes off clothing that covers the wound and puts it back on afterwards.",
     "Sandbox_ViewDoctor_Effects": "Screen Effects Strength",
     "Sandbox_ViewDoctor_Effects_tooltip": "Edge shading that keeps your eyes on the limb, pain throb, going pale, tunnel vision at a bite, a flash when splinting a break and a flinch when something goes wrong. 0 turns them off.",
+    "Sandbox_ViewDoctor_FirstPerson": "First Person While Treating",
+    "Sandbox_ViewDoctor_FirstPerson_tooltip": "With Project Viewpoint, treating your own arm or leg from isometric or third person switches to first person and goes back afterwards. Off: your view stays as it is.",
     "Sandbox_ViewDoctor_SitForLegs": "Sit Down for Leg Wounds",
     "Sandbox_ViewDoctor_SitForLegs_tooltip": "In first person your character sits on the ground and pulls the leg up before treating a thigh, shin or foot. Off: they stand and raise the foot.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Easy",

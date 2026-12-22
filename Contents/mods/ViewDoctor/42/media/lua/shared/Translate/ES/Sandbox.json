@@ -16,6 +16,8 @@
     "Sandbox_ViewDoctor_Undress_tooltip": "Antes de tratarte, tu personaje se quita la ropa que cubre la herida y se la vuelve a poner después.",
     "Sandbox_ViewDoctor_Effects": "Intensidad de los efectos de pantalla",
     "Sandbox_ViewDoctor_Effects_tooltip": "Sombra en los bordes que mantiene la vista en la extremidad, dolor que late, palidez, visión de túnel ante un mordisco, un destello al entablillar una fractura y un respingo cuando algo sale mal. 0 los desactiva.",
+    "Sandbox_ViewDoctor_FirstPerson": "Primera persona al curar",
+    "Sandbox_ViewDoctor_FirstPerson_tooltip": "Con Project Viewpoint, curarte un brazo o una pierna en vista isométrica o en tercera persona cambia a primera persona y luego vuelve. Desactivado: la vista no cambia.",
     "Sandbox_ViewDoctor_SitForLegs": "Sentarse para heridas en las piernas",
     "Sandbox_ViewDoctor_SitForLegs_tooltip": "En primera persona tu personaje se sienta en el suelo y recoge la pierna antes de tratar un muslo, una espinilla o un pie. Desactivado: se queda de pie y levanta el pie.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Fácil",

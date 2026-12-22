@@ -41,6 +41,27 @@ end
 
 Core.pending = {}
 
+local viewHeld, viewFailed = false, false
+
+local function releaseView()
+    viewHeld = false
+    call("release")
+end
+
+local function treating(character)
+    local q = ISTimedActionQueue.getTimedActionQueue(character)
+    for _, a in ipairs(q and q.queue or {}) do
+        if a.Type == "VD_GateAction" then return true end
+    end
+    return false
+end
+
+Events.OnTick.Add(function()
+    if not viewHeld then return end
+    local player = getSpecificPlayer(0)
+    if not player or not treating(player) then releaseView() end
+end)
+
 Events.OnTick.Add(function()
     if #Core.pending == 0 then return end
     local list = Core.pending
@@ -93,6 +114,7 @@ end
 
 local function dropProps()
     call("stop")
+    releaseView()
     if ViewDoctorProps ~= nil then pcall(function() ViewDoctorProps.close() end) end
 end
 
@@ -123,6 +145,38 @@ local function ask(obj, method)
     local ok, v = pcall(obj[method], obj)
     if ok then return v end
     return nil
+end
+
+local LIMBS = { UpperArm = true, ForeArm = true, Hand = true, UpperLeg = true, LowerLeg = true, Foot = true }
+local VIEW_START_MS, VIEW_LIMIT_MS = 1500, 15000
+
+function VD_GateAction:viewFirst()
+    if self.viewDone then return false end
+    local now = getTimestampMs()
+    if self.viewAt == nil then
+        local c, info = self.character, self.info
+        local part = type(info.view) == "string" and info.view:match("^(%a+)_") or nil
+        local want = c == info.patient and LIMBS[part] and (SandboxVars.ViewDoctor or {}).FirstPerson ~= false
+            and not viewFailed and call("firstPerson") ~= true and not c:getVehicle()
+        if not want or call("hold") ~= true then
+            self.viewDone = true
+            return false
+        end
+        viewHeld = true
+        self.viewAt = now
+        return true
+    end
+    local moving = call("switching") == true
+    local there = call("firstPerson") == true
+    if there and not moving then
+        self.viewDone = true
+        return false
+    end
+    if now - self.viewAt < (moving and VIEW_LIMIT_MS or VIEW_START_MS) then return true end
+    viewFailed = true
+    releaseView()
+    self.viewDone = true
+    return false
 end
 
 function VD_GateAction:sitFirst()
@@ -162,6 +216,7 @@ function VD_GateAction:sitFirst()
 end
 
 function VD_GateAction:waitToStart()
+    if self:viewFirst() then return true end
     if self:sitFirst() then return true end
     local real = self.real
     if real.waitToStart then

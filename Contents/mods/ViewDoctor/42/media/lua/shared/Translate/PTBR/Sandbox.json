@@ -16,6 +16,8 @@
     "Sandbox_ViewDoctor_Undress_tooltip": "Antes de se tratar, seu personagem tira a roupa que cobre o ferimento e a veste de novo depois.",
     "Sandbox_ViewDoctor_Effects": "Intensidade dos efeitos de tela",
     "Sandbox_ViewDoctor_Effects_tooltip": "Sombra nas bordas que mantém os olhos no membro, dor que pulsa, palidez, visão em túnel diante de uma mordida, um clarão ao imobilizar uma fratura e um sobressalto quando algo dá errado. 0 desliga.",
+    "Sandbox_ViewDoctor_FirstPerson": "Primeira pessoa ao tratar",
+    "Sandbox_ViewDoctor_FirstPerson_tooltip": "Com o Project Viewpoint, tratar o próprio braço ou perna na visão isométrica ou em terceira pessoa muda para primeira pessoa e depois volta. Desligado: a visão não muda.",
     "Sandbox_ViewDoctor_SitForLegs": "Sentar para ferimentos nas pernas",
     "Sandbox_ViewDoctor_SitForLegs_tooltip": "Em primeira pessoa seu personagem senta no chão e puxa a perna antes de tratar coxa, canela ou pé. Desligado: fica em pé e levanta o pé.",
     "Sandbox_ViewDoctor_Difficulty_option1": "Fácil",

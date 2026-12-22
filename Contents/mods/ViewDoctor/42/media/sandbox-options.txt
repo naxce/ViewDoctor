@@ -48,6 +48,12 @@ option ViewDoctor.Effects
     page = ViewDoctor, translation = ViewDoctor_Effects,
 }
 
+option ViewDoctor.FirstPerson
+{
+    type = boolean, default = true,
+    page = ViewDoctor, translation = ViewDoctor_FirstPerson,
+}
+
 option ViewDoctor.SitForLegs
 {
     type = boolean, default = true,

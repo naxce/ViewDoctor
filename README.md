@@ -33,9 +33,10 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 
 - In first person the wound, stitches, bandage wraps, shards, dirt and the tool in your free hand are 3D models on the limb. They sit on your character's actual skin, read from the body model, and move with it.
 - The limb comes up close and turns its flat side to you. The view drifts a little and moves with your breathing.
+- With Project Viewpoint, treating your own arm or leg from isometric or third person switches to first person and goes back afterwards. A sandbox option turns this off.
 - For a thigh, shin or foot your character sits on the ground and pulls the leg up first. A sandbox option keeps them standing. For an upper arm a seated character gets up first.
 - Screen effects: the edges darken so your eyes stay on the limb, pain throbs at the edges, heavy bleeding turns the view pale, a bite closes your sight in for a moment, splinting a break flashes, and a mistake makes you flinch.
-- In isometric view, in a car, and for the head, neck, chest and groin, the game is drawn on a flat limb at the centre of the screen.
+- With that switch off, in a car, and for the head, neck, chest and groin, the game is drawn on a flat limb at the centre of the screen.
 - Your character takes off clothing that covers the wound first and puts it back on when you are done or when you stop. A sandbox option turns this off.
 - Your hand shakes. Pain, panic, being drunk, exhausted, cold or tired make it worse. First Aid skill steadies it and makes the targets bigger.
 - Clean work heals faster, stops bleeding and rarely infects. Sloppy work heals slower, can keep bleeding, often infects, and can leave glass or a bullet behind.
@@ -57,6 +58,7 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 - **Wound Expansion:** its own stitch and splint minigames run as they are, without a second ViewDoctor minigame after them. Everything else is a ViewDoctor minigame.
 - **Size Matters:** tall and short characters get the minigame on their own limbs.
 - **VSGirlBody** and **Tomb's Player Body:** the minigame sits on the custom body's limbs.
+- **Living Hordes:** treatments work with it on, in singleplayer and on a server.
 
 ## Requirements
 
@@ -67,6 +69,17 @@ Patching yourself up is no longer a progress bar. Your character lifts the hurt 
 Singleplayer and multiplayer. Safe to add to an existing save and safe to remove.
 
 Languages: English, Polski, Deutsch, Français, Español, Português (BR), Русский.
+
+## Multiplayer setup
+
+The server and every player need both ViewDoctor and ZombieBuddy. Add them to what your server ini already has:
+
+```ini
+Mods=\ZombieBuddy;\ViewDoctor
+WorkshopItems=3619862853;3838091936
+```
+
+A server that cannot find a mod still starts, so look for `required mod` in its log. Each player has to allow ViewDoctor in the ZombieBuddy window when the game starts.
 
 ## Sandbox options
 
@@ -80,6 +93,7 @@ Languages: English, Polski, Deutsch, Français, Español, Português (BR), Ру�
 | `ViewDoctor.InstantOnServer` | Skips the server-side timer (trusts each player's game) |
 | `ViewDoctor.Undress` | Takes off clothing over the treated part |
 | `ViewDoctor.Effects` | Strength of the screen effects, 0 turns them off |
+| `ViewDoctor.FirstPerson` | Switches to first person to treat your own arm or leg, then back |
 | `ViewDoctor.SitForLegs` | Sits down before treating a leg in first person |
 
 ## Repository layout
