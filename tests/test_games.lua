@@ -299,4 +299,31 @@ G.press(edge, first.x, first.from)
 G.move(edge, first.x, first.to + (first.to > first.from and -0.03 or 0.03))
 assert(edge.lane == 2, "a lane ends a little short of the limb edge")
 
+local function wrapAll(opts, off, seconds)
+    local w = new("wrap", opts)
+    for _, lane in ipairs(w.lanes) do
+        local x = lane.x + off(w)
+        G.press(w, x, lane.from)
+        drag(w, x, lane.from, x, lane.to, 60, seconds)
+    end
+    assert(w.done and not w.timedOut, "every lane is finished")
+    return G.quality(w)
+end
+local function ringEdge(w) return w.radius * 0.95 end
+for _, diff in ipairs({ 0, 0.5, 0.8, 1 }) do
+    near(wrapAll({ diff = diff }, ringEdge, 0.8), 0.9, 1, "a straight pull from the edge of the start ring stays on the lane")
+    near(wrapAll({ diff = diff, reverse = true, passes = 3 }, ringEdge, 6), 0.9, 1, "peeling a bandage off slowly is fine")
+    near(wrapAll({ diff = diff }, function() return 0 end, 4.5), 0.3, 0.6, "a slow wrap is still loose")
+end
+g = new("wrap", { diff = 0.8 })
+for _, lane in ipairs(g.lanes) do
+    G.press(g, lane.x, lane.from)
+    drag(g, lane.x + 0.15, lane.from, lane.x + 0.15, lane.to, 60, 4.5)
+end
+assert(g.done and not g.timedOut, "the crooked slow wrap is finished")
+near(G.quality(g), 0.2, 0.3, "a finished wrap is sloppy at worst, never botched")
+g = new("wrap", { diff = 0.8 })
+G.tick(g, 60)
+assert(g.timedOut and G.quality(g) == 0, "an unfinished wrap can still be botched")
+
 print("games ok")

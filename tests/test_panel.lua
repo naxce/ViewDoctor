@@ -241,6 +241,15 @@ wp:onMouseDown()
 mouseX, mouseY = wp:P(wl.x, (wl.from + wl.to) / 2)
 wp:onMouseUp()
 assert(wp.game.lane == 2 and wp.game.slips == slips + 1, "letting go halfway is still a slip")
+mouseX, mouseY = wp:P(wl.x, wl.from)
+wp:onMouseDown()
+local ex, ey = wp:P(wl.x, wl.to)
+mouseX, mouseY = ex, ey + (ey - mouseY) * -0.1
+frame(wp)
+assert(wp.game.holding and wp.game.lane == 2, "a drag short of the end ring keeps going")
+mouseX, mouseY = ex + 20, ey + (ey > 500 and 40 or -40)
+frame(wp)
+assert(wp.game.lane == 3 and not wp.game.holding and wp.game.slips == slips + 1, "a drag past the end ring finishes the lane even when the skin edge stops the cursor short")
 wp:close()
 ViewDoctorProps = nil
 

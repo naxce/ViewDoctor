@@ -335,6 +335,20 @@ function Panel:place(dt)
     self.cos, self.sin = s.ux, s.uy
 end
 
+local function heldLane(g)
+    return g.kind == "wrap" and not g.phase and g.holding and g.lanes[g.lane]
+end
+
+function Panel:passed(lane)
+    local sx, sy = self:P(lane.x, lane.from)
+    local ex, ey = self:P(lane.x, lane.to)
+    if sx < -9000 or ex < -9000 then return false end
+    local mx, my = self:aim()
+    local dx, dy = ex - sx, ey - sy
+    local l2 = dx * dx + dy * dy
+    return l2 > 1 and (mx - sx) * dx + (my - sy) * dy >= l2
+end
+
 function Panel:step()
     local now = getTimestampMs()
     local dt = clamp((now - self.lastMs) / 1000, 0, 0.1)
@@ -352,6 +366,8 @@ function Panel:step()
     if shown and shown > 1 then G.loosen(g, clamp(math.min(self.width, self.height) * 0.5 / shown, 1, 3)) end
     if self.props then G.fit(g, visible) end
     G.move(g, self.tipX, self.tipY)
+    local lane = heldLane(g)
+    if lane and self:passed(lane) then G.move(g, lane.x, lane.to) end
     G.tick(g, dt)
     local faults = G.faults(g)
     if faults > self.faults then
@@ -388,7 +404,7 @@ end
 function Panel:onMouseUp()
     self.held = false
     local g = self.game
-    local lane = g.kind == "wrap" and not g.phase and g.holding and g.lanes[g.lane]
+    local lane = heldLane(g)
     if lane and self:within(lane.x, lane.to, self:S(g.radius, lane.x) * RING) then G.move(g, lane.x, lane.to) end
     G.release(g, self.tipX, self.tipY)
     return true

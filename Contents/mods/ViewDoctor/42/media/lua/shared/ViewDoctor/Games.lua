@@ -16,6 +16,7 @@ local function dist(ax, ay, bx, by, ky)
 end
 Games.dist = dist
 Games.END = 0.04
+Games.FINISHED = 0.25
 
 local function segmentDist(px, py, ax, ay, bx, by, ky)
     ky = ky or 1
@@ -187,7 +188,7 @@ setup.wrap = function(g)
     end
     g.half = scaled(g, g.opts.reverse and 0.05 or 0.036)
     g.radius = scaled(g, 0.042)
-    g.minSpeed = 0.18
+    g.minSpeed = g.opts.reverse and 0 or 0.18
     g.maxSpeed = (g.opts.reverse and 1.0 or 1.5) - 0.45 * g.diff
     g.lane, g.total, g.outside, g.travel, g.slack, g.held = 1, n, 0, 0, 0, 0
     if g.opts.press then
@@ -230,7 +231,7 @@ move.wrap = function(g, x, y)
     g.lx, g.ly = x, y
     g.moved = g.moved + step
     g.travel = g.travel + step
-    if math.abs(x - lane.x) > g.half then g.outside = g.outside + step end
+    if math.abs(x - lane.x) > math.max(g.half, g.radius) then g.outside = g.outside + step end
     local passed = lane.to > lane.from and y >= lane.to - Games.END or lane.to < lane.from and y <= lane.to + Games.END
     if passed then
         g.holding = false
@@ -284,8 +285,9 @@ end
 score.wrap = function(g)
     local outFrac = g.travel > 0 and g.outside / g.travel or 0
     local slackFrac = g.held > 0 and g.slack / g.held or 0
-    return progress.wrap(g) * (1 - clamp(outFrac * 1.5, 0, 0.8)) * (1 - clamp(slackFrac * 0.8, 0, 0.6))
+    local q = progress.wrap(g) * (1 - clamp(outFrac * 1.5, 0, 0.8)) * (1 - clamp(slackFrac * 0.8, 0, 0.6))
         - 0.05 * g.slips - 0.02 * g.misses
+    return g.lane > g.total and math.max(q, Games.FINISHED) or q
 end
 
 progress.wrap = function(g)
